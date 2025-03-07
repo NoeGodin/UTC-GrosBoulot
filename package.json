@@ -1,0 +1,28 @@
+{
+  "name": "utc-ai16",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "start": "node app/server",
+    "start:dev": "nodemon app/server.js",
+    "test": "mocha **/*.spec.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://gitlab.utc.fr/godinnoe/ai-16-projet.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.21.2",
+    "express-promise-router": "^4.1.1"
+  },
+  "devDependencies": {
+    "expect": "^29.7.0",
+    "mocha": "^11.1.0",
+    "nodemon": "^3.1.9",
+    "supertest": "^7.0.0"
+  }
+}
