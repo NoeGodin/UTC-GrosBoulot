@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node app/server",
     "start:dev": "nodemon app/server.js",
-    "test": "mocha **/*.spec.js"
+    "test": "mocha **/*.spec.js",
+    "swagger": "node app/swagger.js"
   },
   "repository": {
     "type": "git",
@@ -16,8 +17,12 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "express-promise-router": "^4.1.1"
+    "express-promise-router": "^4.1.1",
+    "jsonwebtoken": "^9.0.2",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "expect": "^29.7.0",

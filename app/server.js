@@ -1,18 +1,50 @@
 'use strict';
 
 import express from 'express';
-import { organisationController } from './controllers/index.js';
+import swaggerUi from 'swagger-ui-express';
+import swaggerJSDoc from 'swagger-jsdoc';
+import { organisationController, userController } from './controllers/index.js';
+import authMiddleware from './middlewares/auth.middleware.js';
+
+
+const swaggerOptions = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'API Documentation',
+      version: '1.0.0',
+      description: 'Documentation de l\'API',
+    },
+    servers: [
+      {
+        url: 'http://localhost:3000',
+      },
+    ],
+  },
+  apis: ['./app/controllers/*.js','./app/server.js']
+};
+
+const swaggerUiOptions = {
+  explorer: true
+};
+
 
 export const app = express();
 const port = process.env.PORT || 3000;
 
 app.use(express.json());
 
-app.get('/', (req, res) => {
-    res.send('Hello World!');
-});
+const swaggerSpec = swaggerJSDoc(swaggerOptions);
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
 
 app.use('/organisation', organisationController);
+app.use('/user', userController);
+
+// Protected route
+//TODO : delete
+app.use('/api', authMiddleware, (req, res) => {
+    res.json({ message: 'Welcome to the protected API!' });
+});
 
 app.use((req, res) => {
     res.status(404).json({ message: 'No route found' })
