@@ -6,8 +6,7 @@
   "scripts": {
     "start": "node app/server",
     "start:dev": "nodemon app/server.js",
-    "test": "mocha **/*.spec.js",
-    "swagger": "node app/swagger.js"
+    "test": "mocha **/*.spec.js"
   },
   "repository": {
     "type": "git",

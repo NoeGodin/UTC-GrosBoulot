@@ -15,3 +15,14 @@
 4) Carte du site (Liens entre les différentes pages)
 5) Prototype à faire valider (dessin, figma, etc)
 6) Version statique du site
+
+## Installation
+
+Créer un fichier `.env` à la racine du projet en se référant aux variables d'environnement du fichier `.env.example`
+Utiliser les commandes
+```bash
+npm install
+npm run start:dev
+```
+pour lancer le serveur de développement.
+Les différentes routes sont disponibles depuis notre swagger à l'adresse `http://localhost:3000/api-docs/#/`
