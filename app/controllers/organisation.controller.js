@@ -13,11 +13,40 @@ const organisation2 = new Organisation(987654321, "AaronCorp", "Sarl", "5, rue M
 organisations.set(organisation1.siren, organisation1);
 organisations.set(organisation2.siren, organisation2);
 
+/**
+ * @swagger
+ * /organisation:
+ *   get:
+ *     summary: Récupère toutes les organisations
+ *     tags: [Organisations]
+ *     responses:
+ *       200:
+ *         description: Liste des organisations
+ */
 router.get('/', async (req, res) => {
   const allOrganisations = Array.from(organisations.values()).map(org => org.toJSON());
   res.json(allOrganisations);
 });
 
+/**
+ * @swagger
+ * /organisation/{id}:
+ *   get:
+ *     summary: Récupère une organisation par son SIREN
+ *     tags: [Organisations]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: SIREN de l'organisation
+ *     responses:
+ *       200:
+ *         description: Détails de l'organisation
+ *       404:
+ *         description: Organisation non trouvée
+ */
 router.get('/:id', async (req, res) => {
   try {
     const organisation = organisations.get(Number(req.params.id));
@@ -32,6 +61,36 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /organisation:
+ *   post:
+ *     summary: Crée une nouvelle organisation
+ *     tags: [Organisations]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [siren, name, type, headOffice]
+ *             properties:
+ *               siren:
+ *                 type: integer
+ *               name:
+ *                 type: string
+ *               type:
+ *                 type: string
+ *               headOffice:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Organisation créée avec succès
+ *       400:
+ *         description: Champs requis manquants ou données invalides
+ *       409:
+ *         description: Organisation déjà existante
+ */
 router.post('/', async (req, res) => {
   const { siren, name, type, headOffice } = req.body;
 
@@ -53,6 +112,40 @@ router.post('/', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /organisation/{siren}:
+ *   put:
+ *     summary: Met à jour une organisation existante
+ *     tags: [Organisations]
+ *     parameters:
+ *       - in: path
+ *         name: siren
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: SIREN de l'organisation à mettre à jour
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               type:
+ *                 type: string
+ *               headOffice:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Organisation mise à jour avec succès
+ *       400:
+ *         description: Données invalides
+ *       404:
+ *         description: Organisation non trouvée
+ */
 router.put('/:siren', async (req, res) => {
   try {
       //update organisation
