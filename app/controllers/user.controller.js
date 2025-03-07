@@ -1,8 +1,6 @@
 'use strict';
 
 import { Router } from 'express';
-import { User } from '../entities/index.js';
-import jwt from "jsonwebtoken";
 import {generateToken} from "../utils/auth.js";
 
 const router = Router();
@@ -15,6 +13,59 @@ const fakeUser = {
     password: 'password123',
 };
 
+/**
+ * @swagger
+ * user/login:
+ *   post:
+ *     summary: Authentifier un utilisateur
+ *     description: Authentifie un utilisateur avec ses identifiants (email et mot de passe), retourne un jeton JWT en cas de succès.
+ *     tags:
+ *       - Authentification
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: Adresse email de l'utilisateur
+ *                 example: John@mail.com
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 description: Mot de passe de l'utilisateur
+ *                 example: password123
+ *     responses:
+ *       200:
+ *         description: Authentification réussie
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 token:
+ *                   type: string
+ *                   description: Jeton JWT pour accéder aux routes protégées
+ *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+ *       401:
+ *         description: Échec de l'authentification
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Identifiants invalides
+ *       500:
+ *         description: Erreur serveur
+ */
 router.post('/login', (req, res) => {
     const { email, password } = req.body;
 
