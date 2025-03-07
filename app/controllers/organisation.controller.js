@@ -99,6 +99,7 @@ router.post('/', async (req, res) => {
   }
 
   try {
+    //TODO : logic to add organisation (siret rules...)
     if (organisations.has(siren)) {
       return res.status(409).json({ message: 'Organisation already exists' });
     }
@@ -148,6 +149,7 @@ router.post('/', async (req, res) => {
  */
 router.put('/:siren', async (req, res) => {
   try {
+    //TODO : logic to add organisation (siret rules...)
       //update organisation
   } catch (e) {
     return res.status(400).json({ message: e.message });
