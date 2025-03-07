@@ -46,3 +46,6 @@ docker-compose.override.yml
 
 # Typescript
 *.tsbuildinfo
+
+#gitlab-ci-local
+.gitlab-ci-local
