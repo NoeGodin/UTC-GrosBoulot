@@ -97,7 +97,7 @@ router.post('/', async (req, res) => {
 
   const value = checkProperties(req.body, ['siren', 'name', 'type', 'headOffice']);
   if (value) {
-    const error = `Mission required field${value.length > 1? "s" : ""}: ${listToString(value)}`;
+    const error = `Missing required field${value.length > 1? "s" : ""}: ${listToString(value)}`;
     return res.status(400).json({ message: error});
   }
 

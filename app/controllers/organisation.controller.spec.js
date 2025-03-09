@@ -69,7 +69,7 @@ describe('Organisation Controller', () => {
       .send({ name: 'IncompleteCorp' })
       .then(res => {
         expect(res.status).toBe(400);
-        expect(res.body.message).toBe('Missing required fields: siren, name, type, headOffice');
+        expect(res.body.message).toBe('Missing required fields: siren, type, headOffice');
       });
   });
 
