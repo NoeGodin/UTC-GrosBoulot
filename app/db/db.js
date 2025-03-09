@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+//TODO : create and populate database if it doesnt exist (like the process in testdb.js)
 export const pool = new Pool({
     user: process.env.DBUSER || 'postgres',
     host: process.env.DBHOST || 'localhost',

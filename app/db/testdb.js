@@ -12,6 +12,7 @@ const adminPool = pool
 
 let testPool = null;
 
+//TODO : add try catch logging, hard debugging here in case of script failure
 export const createTestDatabase = async () => {
     const checkResult = await adminPool.query(`
       SELECT 1 FROM pg_database WHERE datname = 'test_db'
@@ -48,13 +49,6 @@ export const resetAndSeedTestDatabase = async () => {
 
     const insertSQL = fs.readFileSync(path.join(__dirname, '..', 'db/scripts', 'insert.sql'), 'utf8');
     await testPool.query(insertSQL);
-};
-
-export const closeTestPool = async () => {
-    if (testPool) {
-      await testPool.end();
-      console.log('Test database connection closed');
-    }
 };
 
 export { testPool };
