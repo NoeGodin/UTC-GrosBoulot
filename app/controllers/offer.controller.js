@@ -8,11 +8,14 @@ const router = Router();
 
 // Mock database
 const offers = new Map();
+const jobSheets = new Map();
 //TODO : delete once the database is implemented
-const jobSheet1 = new JobSheet(1,"Développement d'une application web","cadre","Michel Raymond","cybersécurité","Compiègne","35 heures / semaine",{min: 30000, max: 35000}, "Trouve les vulnérabilités");
-const jobSheet2 = new JobSheet(2,"Manager du business","ETAM","Maxime Jougla","manager","Arcueil","50 heures / semaine",{min: 10000, max: 120000}, "Motive les équipes et gère tes vaches");
+const jobSheet1 = new JobSheet(1,1,"Développement d'une application web","cadre","Michel Raymond","cybersécurité","Compiègne","35 heures / semaine",{min: 30000, max: 35000}, "Trouve les vulnérabilités");
+const jobSheet2 = new JobSheet(1,2,"Manager du business","ETAM","Maxime Jougla","manager","Arcueil","50 heures / semaine",{min: 10000, max: 120000}, "Motive les équipes et gère tes vaches");
 const offer1 = new Offer(1, jobSheet1, "publiée", new Date("2025-12-31"),"CV, lettre de motivation, carte identité",3);
 const offer2 = new Offer(2, jobSheet2, "expirée", new Date("2026-12-31"),"CV",1);
+jobSheets.set(jobSheet1.id, offer1);
+jobSheets.set(jobSheet1.id, offer2);
 offers.set(offer1.id, offer1);
 offers.set(offer2.id, offer2);
 
@@ -76,34 +79,11 @@ router.get('/:id', async (req, res) => {
  *         application/json:
  *           schema:
  *             type: object
- *             required: [jobSheet, status, endDate, requiredDocuments, numPositions]
+ *             required: [jobSheetId, status, endDate, requiredDocuments, numPositions]
  *             properties:
- *               jobSheet:
- *                 type: object
- *                 description: Fiche de poste associée à l'offre
- *                 required: [id, title, category, contactPerson, jobType, location, workHours, salary, description]
- *                 properties:
- *                   title:
- *                     type: string
- *                   category:
- *                     type: string
- *                   contactPerson:
- *                     type: string
- *                   jobType:
- *                     type: string
- *                   location:
- *                     type: string
- *                   workHours:
- *                     type: string
- *                   salary:
- *                     type: object
- *                     properties:
- *                       min:
- *                         type: number
- *                       max:
- *                         type: number
- *                   description:
- *                     type: string
+ *               jobSheetId:
+ *                 type: integer
+ *                 description: ID de la fiche de poste associée
  *               status:
  *                 type: string
  *                 enum: [publiée, expirée]
@@ -119,30 +99,35 @@ router.get('/:id', async (req, res) => {
  *         description: Offre créée avec succès
  *       400:
  *         description: Champs requis manquants ou données invalides
+ *       404:
+ *         description: Fiche de poste non trouvée
  *       409:
  *         description: Offre avec cet ID déjà existante
  */
+
 router.post('/', async (req, res) => {
-  const { jobSheet, status, endDate, requiredDocuments, numPositions } = req.body;
+  const { jobSheetId, status, endDate, requiredDocuments, numPositions } = req.body;
 
+  const requiredFields = ['jobSheetId', 'status', 'endDate', 'requiredDocuments', 'numPositions'];
+  const missingFields = checkProperties(req.body, requiredFields);
 
-  const value = checkProperties(req.body, ['jobSheet', 'status', 'endDate', 'requiredDocuments', 'numPositions']);
-  if (value) {
-    const error = `Mission required field${value.length > 1? "s" : ""}: ${listToString(value)}`;
-    return res.status(400).json({ message: error});
-  }
-
-  const jobSheetValue = checkProperties(jobSheet,['title', 'category', 'contactPerson', 'jobType', 'location', 'workHours', 'salary', 'description']);
-  if (jobSheetValue) {
-    const error = `Mission required field${jobSheetValue.length > 1? "s" : ""}: ${listToString(jobSheetValue)}`;
-    return res.status(400).json({ message: error});
+  if (missingFields) {
+    const error = `Missing required field${missingFields.length > 1 ? 's' : ''}: ${listToString(missingFields)}`;
+    return res.status(400).json({ message: error });
   }
 
   try {
-    //TODO : logic to add organisation (id, siret rules...)
-    //TODO : change id logic
+    //TODO : chance once the database is implemented
+    const jobSheet = jobSheets.get(Number(jobSheetId));
+
+    if (!jobSheet) {
+      return res.status(404).json({ message: 'JobSheet not found' });
+    }
+
+    // TODO: logic to add organisation (id, siret rules...)
+    // TODO: change id logic
     const id = offers.size + 1;
-    const newOffer = new Offer(id,jobSheet, status, endDate, requiredDocuments, numPositions);
+    const newOffer = new Offer(id, jobSheet, status, endDate, requiredDocuments, numPositions);
     offers.set(id, newOffer);
 
     res.status(201).json(newOffer.toJSON());
@@ -150,6 +135,7 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ message: e.message, stack: e.stack });
   }
 });
+
 
 
 /**
