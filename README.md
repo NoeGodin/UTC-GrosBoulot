@@ -19,7 +19,7 @@
 ## Installation
 
 Créer un fichier `.env` à la racine du projet en se référant aux variables d'environnement du fichier `.env.example`
-Initialiser la base de données PostregreSQL avec les commandes contenues dans les fichiers sql du dossier `app/db`
+Initialiser la base de données PostgreSQL avec les commandes contenues dans les fichiers sql du dossier `app/db/scripts`
 Utiliser les commandes
 ```bash
 npm install
@@ -27,3 +27,10 @@ npm run start:dev
 ```
 pour lancer le serveur de développement.
 Les différentes routes sont disponibles depuis notre swagger à l'adresse `http://localhost:3000/api-docs/#/`
+
+## Tests
+
+Pour lancer les tests, il suffit de créer la database `test_db` dans PostgreSQL et d'utiliser la commande
+```bash
+npm run test
+```

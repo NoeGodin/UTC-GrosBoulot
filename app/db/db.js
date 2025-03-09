@@ -4,7 +4,6 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-console.log(process.env.DBDATABASE)
 export const pool = new Pool({
     user: process.env.DBUSER || 'postgres',
     host: process.env.DBHOST || 'localhost',
