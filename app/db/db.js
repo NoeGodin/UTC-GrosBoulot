@@ -7,7 +7,7 @@ dotenv.config();
 export const pool = new Pool({
     user: process.env.DBUSER || 'postgres',
     host: process.env.DBHOST || 'localhost',
-    database: process.env.DBDATABASE || 'postgres',
+    database: process.env.NODE_ENV === 'test' ? 'test_db' : (process.env.DBNAME || 'postgres'),
     password: process.env.DBPASSWORD || '123',
     port: process.env.DBPORT || 5432,
     options: '-c search_path=ai16ngar'

@@ -31,7 +31,7 @@ describe('Database Connection Tests', () => {
     expect(result.rows).toHaveLength(1);
 
     const { db, user } = result.rows[0];
-    const expectedDb = process.env.DBDATABASE || 'postgres';
+    const expectedDb = process.env.NODE_ENV === 'test' ? 'test_db' : (process.env.DBNAME || 'postgres');
     const expectedUser = process.env.DBUSER || 'postgres';
 
     expect(db).toBe(expectedDb);

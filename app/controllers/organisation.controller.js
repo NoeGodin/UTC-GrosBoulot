@@ -2,17 +2,9 @@
 
 import { Router } from 'express';
 import { Organisation } from '../entities/index.js';
-import {checkProperties, listToString} from '../utils/helpers.js';
+import { checkProperties, listToString } from '../utils/helpers.js';
 
 const router = Router();
-
-// Mock database
-const organisations = new Map();
-//TODO : delete once the database is implemented
-const organisation1 = new Organisation(123456789, "NoéCorp", "Eurl", "689, rue Bernadette Sanchez");
-const organisation2 = new Organisation(987654321, "AaronCorp", "Sarl", "5, rue Marie Langlois");
-organisations.set(organisation1.siren, organisation1);
-organisations.set(organisation2.siren, organisation2);
 
 /**
  * @swagger
@@ -25,8 +17,25 @@ organisations.set(organisation2.siren, organisation2);
  *         description: Liste des organisations
  */
 router.get('/', async (req, res) => {
-  const allOrganisations = Array.from(organisations.values()).map(org => org.toJSON());
-  res.json(allOrganisations);
+  try {
+    const client = await req.pool.connect();
+    try {
+      const result = await client.query('SELECT * FROM organisations');
+      const organisations = result.rows.map(row => new Organisation(
+        row.siren,
+        row.name,
+        row.type,
+        row.head_office
+      ).toJSON());
+
+      res.json(organisations);
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('Error fetching organisations:', error);
+    res.status(500).json({ message: 'Database error occurred' });
+  }
 });
 
 /**
@@ -50,15 +59,34 @@ router.get('/', async (req, res) => {
  */
 router.get('/:siren', async (req, res) => {
   try {
-    const organisation = organisations.get(Number(req.params.siren));
+    const siren = Number(req.params.siren);
 
-    if (!organisation) {
-      return res.status(404).json({ message: 'Organisation not found' });
+    const client = await req.pool.connect();
+    try {
+      const result = await client.query(
+        'SELECT * FROM organisations WHERE siren = $1',
+        [siren]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ message: 'Organisation not found' });
+      }
+
+      const row = result.rows[0];
+      const organisation = new Organisation(
+        row.siren,
+        row.name,
+        row.type,
+        row.head_office
+      );
+
+      res.json(organisation.toJSON());
+    } finally {
+      client.release();
     }
-
-    res.json(organisation.toJSON());
-  } catch (e) {
-    return res.status(400).json({ message: e.message });
+  } catch (error) {
+    console.error('Error fetching organisation:', error);
+    return res.status(400).json({ message: error.message });
   }
 });
 
@@ -95,24 +123,40 @@ router.get('/:siren', async (req, res) => {
 router.post('/', async (req, res) => {
   const { siren, name, type, headOffice } = req.body;
 
-  const value = checkProperties(req.body, ['siren', 'name', 'type', 'headOffice']);
-  if (value) {
-    const error = `Missing required field${value.length > 1? "s" : ""}: ${listToString(value)}`;
-    return res.status(400).json({ message: error});
+  const missingFields = checkProperties(req.body, ['siren', 'name', 'type', 'headOffice']);
+  if (missingFields) {
+    const error = `Missing required field${missingFields.length > 1 ? "s" : ""}: ${listToString(missingFields)}`;
+    return res.status(400).json({ message: error });
   }
 
   try {
-    //TODO : logic to add organisation (siret rules...)
-    if (organisations.has(siren)) {
-      return res.status(409).json({ message: 'Organisation already exists' });
+    const client = await req.pool.connect();
+    try {
+      // Check if organisation already exists
+      const checkResult = await client.query(
+        'SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = $1)',
+        [siren]
+      );
+
+      if (checkResult.rows[0].exists) {
+        return res.status(409).json({ message: 'Organisation already exists' });
+      }
+
+      // Create new organisation
+      const newOrganisation = new Organisation(siren, name, type, headOffice);
+
+      const insertResult = await client.query(
+        'INSERT INTO organisations (siren, name, type, head_office) VALUES ($1, $2, $3, $4) RETURNING *',
+        [siren, name, type, headOffice]
+      );
+
+      res.status(201).json(newOrganisation.toJSON());
+    } finally {
+      client.release();
     }
-
-    const newOrganisation = new Organisation(siren, name, type, headOffice);
-    organisations.set(siren, newOrganisation);
-
-    res.status(201).json(newOrganisation.toJSON());
-  } catch (e) {
-    return res.status(400).json({ message: e.message, stack: e.stack });
+  } catch (error) {
+    console.error('Error creating organisation:', error);
+    return res.status(400).json({ message: error.message });
   }
 });
 
@@ -152,10 +196,115 @@ router.post('/', async (req, res) => {
  */
 router.put('/:siren', async (req, res) => {
   try {
-    //TODO : logic to add organisation (siret rules...)
-      //update organisation
-  } catch (e) {
-    return res.status(400).json({ message: e.message });
+    const siren = Number(req.params.siren);
+    const { name, type, headOffice } = req.body;
+
+    // Check if at least one field to update is provided
+    if (!name && !type && !headOffice) {
+      return res.status(400).json({ message: 'No fields to update provided' });
+    }
+
+    const client = await req.pool.connect();
+    try {
+      // Check if organisation exists
+      const checkResult = await client.query(
+        'SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = $1)',
+        [siren]
+      );
+
+      if (!checkResult.rows[0].exists) {
+        return res.status(404).json({ message: 'Organisation not found' });
+      }
+
+      // Build update query dynamically based on provided fields
+      let updateQuery = 'UPDATE organisations SET ';
+      const queryParams = [];
+      const updateFields = [];
+
+      if (name) {
+        queryParams.push(name);
+        updateFields.push(`name = $${queryParams.length}`);
+      }
+
+      if (type) {
+        queryParams.push(type);
+        updateFields.push(`type = $${queryParams.length}`);
+      }
+
+      if (headOffice) {
+        queryParams.push(headOffice);
+        updateFields.push(`head_office = $${queryParams.length}`);
+      }
+
+      updateQuery += updateFields.join(', ');
+      queryParams.push(siren);
+      updateQuery += ` WHERE siren = $${queryParams.length} RETURNING *`;
+
+      const result = await client.query(updateQuery, queryParams);
+
+      const updatedRow = result.rows[0];
+      const updatedOrganisation = new Organisation(
+        updatedRow.siren,
+        updatedRow.name,
+        updatedRow.type,
+        updatedRow.head_office
+      );
+
+      res.json(updatedOrganisation.toJSON());
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('Error updating organisation:', error);
+    return res.status(400).json({ message: error.message });
+  }
+});
+
+/**
+ * @swagger
+ * /organisation/{siren}:
+ *   delete:
+ *     summary: Supprime une organisation
+ *     tags: [Organisations]
+ *     parameters:
+ *       - in: path
+ *         name: siren
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: SIREN de l'organisation à supprimer
+ *     responses:
+ *       200:
+ *         description: Organisation supprimée avec succès
+ *       404:
+ *         description: Organisation non trouvée
+ */
+router.delete('/:siren', async (req, res) => {
+  try {
+    const siren = Number(req.params.siren);
+
+    const client = await req.pool.connect();
+    try {
+      // Check if organisation exists
+      const checkResult = await client.query(
+        'SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = $1)',
+        [siren]
+      );
+
+      if (!checkResult.rows[0].exists) {
+        return res.status(404).json({ message: 'Organisation not found' });
+      }
+
+      // Delete the organisation
+      await client.query('DELETE FROM organisations WHERE siren = $1', [siren]);
+
+      res.json({ message: 'Organisation deleted successfully' });
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('Error deleting organisation:', error);
+    return res.status(400).json({ message: error.message });
   }
 });
 
