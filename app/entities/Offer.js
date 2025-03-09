@@ -26,7 +26,6 @@ export class Offer extends BaseEntity {
   constructor(id, jobSheet, state, validityDate,indication,numberOfRequestedPieces) {
     super();
     this.id = id;
-    this.name = name;
     this.jobSheet = jobSheet;
     this.state = state;
     this.validityDate = validityDate;

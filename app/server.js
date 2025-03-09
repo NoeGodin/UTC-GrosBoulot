@@ -3,7 +3,7 @@
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 import swaggerJSDoc from 'swagger-jsdoc';
-import { organisationController, userController } from './controllers/index.js';
+import { organisationController, userController, offerController } from './controllers/index.js';
 import authMiddleware from './middlewares/auth.middleware.js';
 
 
@@ -38,6 +38,7 @@ const swaggerSpec = swaggerJSDoc(swaggerOptions);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
 
 app.use('/organisation', organisationController);
+app.use('/offer', offerController);
 app.use('/user', userController);
 
 // Protected route
