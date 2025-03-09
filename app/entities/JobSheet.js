@@ -3,6 +3,7 @@
 import { BaseEntity } from './BaseEntity.js';
 
 /**
+ * @property {number} id
  * @property {number} organisationSiren
  * @property {string} title
  * @property {string} positionStatus
@@ -18,6 +19,7 @@ import { BaseEntity } from './BaseEntity.js';
 export class JobSheet extends BaseEntity {
 
   /**
+   * @param {number} id
    * @param {number} organisationSiren
    * @param {string} title
    * @param {string} positionStatus
@@ -29,8 +31,9 @@ export class JobSheet extends BaseEntity {
    * @param {string} description
    * @param {Offer[]} offers
    */
-  constructor(organisationSiren, title, positionStatus, manager, jobType, location, workRhythm, salaryRange, description, offers = []) {
+  constructor(id,organisationSiren, title, positionStatus, manager, jobType, location, workRhythm, salaryRange, description, offers = []) {
     super();
+    this.id = id;
     this.organisationSiren = organisationSiren;
     this.title = title;
     this.positionStatus = positionStatus;
@@ -56,6 +59,7 @@ export class JobSheet extends BaseEntity {
   toJSON() {
     return {
       ...super.toJSON(),
+      id: this.id,
       organisationSiren: this.organisationSiren,
       title: this.title,
       positionStatus: this.positionStatus,

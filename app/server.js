@@ -3,7 +3,7 @@
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 import swaggerJSDoc from 'swagger-jsdoc';
-import { organisationController, userController, offerController } from './controllers/index.js';
+import { organisationController, userController, offerController,jobSheetController } from './controllers/index.js';
 import authMiddleware from './middlewares/auth.middleware.js';
 
 
@@ -40,6 +40,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOpti
 app.use('/organisation', organisationController);
 app.use('/offer', offerController);
 app.use('/user', userController);
+app.use('/jobsheet', jobSheetController);
 
 // Protected route
 //TODO : delete
