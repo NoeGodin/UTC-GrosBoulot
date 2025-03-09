@@ -2,6 +2,7 @@
 
 import { Router } from 'express';
 import { Organisation } from '../entities/index.js';
+import {checkProperties, listToString} from '../utils/helpers.js';
 
 const router = Router();
 
@@ -30,13 +31,13 @@ router.get('/', async (req, res) => {
 
 /**
  * @swagger
- * /organisation/{id}:
+ * /organisation/{siren}:
  *   get:
  *     summary: Récupère une organisation par son SIREN
  *     tags: [Organisations]
  *     parameters:
  *       - in: path
- *         name: id
+ *         name: siren
  *         required: true
  *         schema:
  *           type: integer
@@ -47,9 +48,9 @@ router.get('/', async (req, res) => {
  *       404:
  *         description: Organisation non trouvée
  */
-router.get('/:id', async (req, res) => {
+router.get('/:siren', async (req, res) => {
   try {
-    const organisation = organisations.get(Number(req.params.id));
+    const organisation = organisations.get(Number(req.params.siren));
 
     if (!organisation) {
       return res.status(404).json({ message: 'Organisation not found' });
@@ -94,8 +95,10 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { siren, name, type, headOffice } = req.body;
 
-  if (!siren || !name || !type || !headOffice) {
-    return res.status(400).json({ message: 'Missing required fields: siren, name, type, headOffice' });
+  const value = checkProperties(req.body, ['siren', 'name', 'type', 'headOffice']);
+  if (value) {
+    const error = `Mission required field${value.length > 1? "s" : ""}: ${listToString(value)}`;
+    return res.status(400).json({ message: error});
   }
 
   try {
