@@ -38,7 +38,6 @@ export const initTestDatabase = async () => {
     }
 
     const createSQL = fs.readFileSync(path.join(__dirname, '..', 'db/scripts', 'create.sql'), 'utf8');
-    console.log('create.sql content:', createSQL);
     await testPool.query(createSQL);
 };
 
@@ -48,7 +47,6 @@ export const resetAndSeedTestDatabase = async () => {
     }
 
     const insertSQL = fs.readFileSync(path.join(__dirname, '..', 'db/scripts', 'insert.sql'), 'utf8');
-    console.log('create.sql content:', insertSQL);
     await testPool.query(insertSQL);
 };
 
