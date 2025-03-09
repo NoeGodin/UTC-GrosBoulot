@@ -19,6 +19,7 @@
 ## Installation
 
 Créer un fichier `.env` à la racine du projet en se référant aux variables d'environnement du fichier `.env.example`
+Initialiser la base de données PostregreSQL avec les commandes contenues dans les fichiers sql du dossier `app/db`
 Utiliser les commandes
 ```bash
 npm install

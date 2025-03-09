@@ -11,6 +11,7 @@ export const pool = new Pool({
     database: process.env.DBDATABASE || 'postgres',
     password: process.env.DBPASSWORD || '123',
     port: process.env.DBPORT || 5432,
+    options: '-c search_path=ai16ngar'
 });
 
 export const PostgreSQL = (req, res, next) => {
