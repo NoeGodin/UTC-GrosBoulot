@@ -1,11 +1,9 @@
-// organisationTest.js
 import { expect } from 'expect';
 import request from 'supertest';
 import { app, server } from '../server.js';
 import {
   initTestDatabase,
   resetAndSeedTestDatabase,
-  closeTestPool
 } from '../db/testdb.js';
 
 describe('Organisation Controller Tests', () => {
@@ -20,11 +18,6 @@ describe('Organisation Controller Tests', () => {
 
   beforeEach(async () => {
     await resetAndSeedTestDatabase();
-  });
-
-  after(async () => {
-    await closeTestPool();
-    server.close();
   });
 
   it('Should create a new organisation', async () => {
