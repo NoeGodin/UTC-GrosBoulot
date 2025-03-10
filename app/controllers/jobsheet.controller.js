@@ -1,7 +1,7 @@
-'use strict';
+"use strict";
 
-import { Router } from 'express';
-import { jobSheetService } from '../services/jobsheet.service.js';
+import { Router } from "express";
+import { jobSheetService } from "../services/jobsheet.service.js";
 
 const router = Router();
 
@@ -15,12 +15,12 @@ const router = Router();
  *       200:
  *         description: Liste des fiches de poste
  */
-router.get('/', async (req, res) => {
+router.get("/", async (req, res) => {
   try {
     const jobSheets = await jobSheetService.getAllJobSheets(req.pool);
     res.json(jobSheets);
   } catch (error) {
-    res.status(500).json({ message: 'Database error occurred' });
+    res.status(500).json({ message: "Database error occurred" });
   }
 });
 
@@ -43,13 +43,13 @@ router.get('/', async (req, res) => {
  *       404:
  *         description: Fiche de poste non trouvée
  */
-router.get('/:id', async (req, res) => {
+router.get("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     const jobSheet = await jobSheetService.getJobSheetById(id, req.pool);
     res.json(jobSheet);
   } catch (error) {
-    const status = error.message.includes('not found') ? 404 : 400;
+    const status = error.message.includes("not found") ? 404 : 400;
     return res.status(status).json({ message: error.message });
   }
 });
@@ -101,12 +101,15 @@ router.get('/:id', async (req, res) => {
  *       404:
  *         description: Organisation non trouvée
  */
-router.post('/', async (req, res) => {
+router.post("/", async (req, res) => {
   try {
-    const newJobSheet = await jobSheetService.createJobSheet(req.body, req.pool);
+    const newJobSheet = await jobSheetService.createJobSheet(
+      req.body,
+      req.pool,
+    );
     res.status(201).json(newJobSheet);
   } catch (error) {
-    const status = error.message.includes('not found') ? 404 : 400;
+    const status = error.message.includes("not found") ? 404 : 400;
     return res.status(status).json({ message: error.message });
   }
 });
@@ -164,13 +167,17 @@ router.post('/', async (req, res) => {
  *       404:
  *         description: Fiche de poste non trouvée
  */
-router.put('/:id', async (req, res) => {
+router.put("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const updatedJobSheet = await jobSheetService.updateJobSheet(id, req.body, req.pool);
+    const updatedJobSheet = await jobSheetService.updateJobSheet(
+      id,
+      req.body,
+      req.pool,
+    );
     res.json(updatedJobSheet);
   } catch (error) {
-    const status = error.message.includes('not found') ? 404 : 400;
+    const status = error.message.includes("not found") ? 404 : 400;
     return res.status(status).json({ message: error.message });
   }
 });
@@ -196,13 +203,13 @@ router.put('/:id', async (req, res) => {
  *       404:
  *         description: Fiche de poste non trouvée
  */
-router.delete('/:id', async (req, res) => {
+router.delete("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     await jobSheetService.deleteJobSheet(id, req.pool);
-    res.json({ message: 'Job sheet deleted successfully' });
+    res.json({ message: "Job sheet deleted successfully" });
   } catch (error) {
-    const status = error.message.includes('not found') ? 404 : 400;
+    const status = error.message.includes("not found") ? 404 : 400;
     return res.status(status).json({ message: error.message });
   }
 });
