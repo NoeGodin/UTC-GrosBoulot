@@ -1,23 +1,9 @@
 'use strict';
 
 import { Router } from 'express';
-import {JobSheet, Offer} from '../entities/index.js';
-import {checkProperties, listToString} from "../utils/helpers.js";
+import { offerService } from '../services/offer.service.js';
 
 const router = Router();
-
-// Mock database
-const offers = new Map();
-const jobSheets = new Map();
-//TODO : delete once the database is implemented
-const jobSheet1 = new JobSheet(1,1,"Développement d'une application web","cadre","Michel Raymond","cybersécurité","Compiègne","35 heures / semaine",{min: 30000, max: 35000}, "Trouve les vulnérabilités");
-const jobSheet2 = new JobSheet(1,2,"Manager du business","ETAM","Maxime Jougla","manager","Arcueil","50 heures / semaine",{min: 10000, max: 120000}, "Motive les équipes et gère tes vaches");
-const offer1 = new Offer(1, jobSheet1, "publiée", new Date("2025-12-31"),"CV, lettre de motivation, carte identité",3);
-const offer2 = new Offer(2, jobSheet2, "expirée", new Date("2026-12-31"),"CV",1);
-jobSheets.set(jobSheet1.id, offer1);
-jobSheets.set(jobSheet1.id, offer2);
-offers.set(offer1.id, offer1);
-offers.set(offer2.id, offer2);
 
 /**
  * @swagger
@@ -30,15 +16,19 @@ offers.set(offer2.id, offer2);
  *         description: Liste des offres
  */
 router.get('/', async (req, res) => {
-  const allOffers = Array.from(offers.values()).map(org => org.toJSON());
-  res.json(allOffers);
+  try {
+    const offers = await offerService.getAllOffers(req.pool);
+    res.json(offers);
+  } catch (error) {
+    res.status(500).json({ message: 'Database error occurred' });
+  }
 });
 
 /**
  * @swagger
  * /offer/{id}:
  *   get:
- *     summary: Récupère une offre par son id
+ *     summary: Récupère une offre par son ID
  *     tags: [Offres]
  *     parameters:
  *       - in: path
@@ -46,7 +36,7 @@ router.get('/', async (req, res) => {
  *         required: true
  *         schema:
  *           type: integer
- *         description: Id de l'offre
+ *         description: ID de l'offre
  *     responses:
  *       200:
  *         description: Détails de l'offre
@@ -55,15 +45,12 @@ router.get('/', async (req, res) => {
  */
 router.get('/:id', async (req, res) => {
   try {
-    const offer = offers.get(Number(req.params.id));
-
-    if (!offer) {
-      return res.status(404).json({ message: 'offer not found' });
-    }
-
-    res.json(offer.toJSON());
-  } catch (e) {
-    return res.status(400).json({ message: e.message });
+    const id = Number(req.params.id);
+    const offer = await offerService.getOfferById(id, req.pool);
+    res.json(offer);
+  } catch (error) {
+    const status = error.message.includes('not found') ? 404 : 400;
+    return res.status(status).json({ message: error.message });
   }
 });
 
@@ -79,64 +66,34 @@ router.get('/:id', async (req, res) => {
  *         application/json:
  *           schema:
  *             type: object
- *             required: [jobSheetId, status, endDate, requiredDocuments, numPositions]
+ *             required: [jobSheetId, state, validityDate, indication, numberOfRequestedPieces]
  *             properties:
  *               jobSheetId:
  *                 type: integer
- *                 description: ID de la fiche de poste associée
- *               status:
+ *               state:
  *                 type: string
- *                 enum: [publiée, expirée]
- *               endDate:
+ *               validityDate:
  *                 type: string
  *                 format: date
- *               requiredDocuments:
+ *               indication:
  *                 type: string
- *               numPositions:
+ *               numberOfRequestedPieces:
  *                 type: integer
  *     responses:
  *       201:
  *         description: Offre créée avec succès
  *       400:
  *         description: Champs requis manquants ou données invalides
- *       404:
- *         description: Fiche de poste non trouvée
- *       409:
- *         description: Offre avec cet ID déjà existante
  */
-
 router.post('/', async (req, res) => {
-  const { jobSheetId, status, endDate, requiredDocuments, numPositions } = req.body;
-
-  const requiredFields = ['jobSheetId', 'status', 'endDate', 'requiredDocuments', 'numPositions'];
-  const missingFields = checkProperties(req.body, requiredFields);
-
-  if (missingFields) {
-    const error = `Missing required field${missingFields.length > 1 ? 's' : ''}: ${listToString(missingFields)}`;
-    return res.status(400).json({ message: error });
-  }
-
   try {
-    //TODO : chance once the database is implemented
-    const jobSheet = jobSheets.get(Number(jobSheetId));
-
-    if (!jobSheet) {
-      return res.status(404).json({ message: 'JobSheet not found' });
-    }
-
-    // TODO: logic to add organisation (id, siret rules...)
-    // TODO: change id logic
-    const id = offers.size + 1;
-    const newOffer = new Offer(id, jobSheet, status, endDate, requiredDocuments, numPositions);
-    offers.set(id, newOffer);
-
-    res.status(201).json(newOffer.toJSON());
-  } catch (e) {
-    return res.status(400).json({ message: e.message, stack: e.stack });
+    const newOffer = await offerService.createOffer(req.body, req.pool);
+    res.status(201).json(newOffer);
+  } catch (error) {
+    const status = error.message.includes('not found') ? 404 : 400;
+    return res.status(status).json({ message: error.message });
   }
 });
-
-
 
 /**
  * @swagger
@@ -158,41 +115,16 @@ router.post('/', async (req, res) => {
  *           schema:
  *             type: object
  *             properties:
- *               jobSheet:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: integer
- *                   title:
- *                     type: string
- *                   category:
- *                     type: string
- *                   contactPerson:
- *                     type: string
- *                   jobType:
- *                     type: string
- *                   location:
- *                     type: string
- *                   workHours:
- *                     type: string
- *                   salary:
- *                     type: object
- *                     properties:
- *                       min:
- *                         type: number
- *                       max:
- *                         type: number
- *                   description:
- *                     type: string
- *               status:
+ *               jobSheetId:
+ *                 type: integer
+ *               state:
  *                 type: string
- *                 enum: [publiée, expirée]
- *               endDate:
+ *               validityDate:
  *                 type: string
  *                 format: date
- *               requiredDocuments:
+ *               indication:
  *                 type: string
- *               numPositions:
+ *               numberOfRequestedPieces:
  *                 type: integer
  *     responses:
  *       200:
@@ -204,10 +136,42 @@ router.post('/', async (req, res) => {
  */
 router.put('/:id', async (req, res) => {
   try {
-    //TODO : logic to add offer (siret rules...)
-      //update offer
-  } catch (e) {
-    return res.status(400).json({ message: e.message });
+    const id = Number(req.params.id);
+    const updatedOffer = await offerService.updateOffer(id, req.body, req.pool);
+    res.json(updatedOffer);
+  } catch (error) {
+    const status = error.message.includes('not found') ? 404 : 400;
+    return res.status(status).json({ message: error.message });
+  }
+});
+
+/**
+ * @swagger
+ * /offer/{id}:
+ *   delete:
+ *     summary: Supprime une offre
+ *     tags: [Offres]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: ID de l'offre à supprimer
+ *     responses:
+ *       200:
+ *         description: Offre supprimée avec succès
+ *       404:
+ *         description: Offre non trouvée
+ */
+router.delete('/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    await offerService.deleteOffer(id, req.pool);
+    res.json({ message: 'Offer deleted successfully' });
+  } catch (error) {
+    const status = error.message.includes('not found') ? 404 : 400;
+    return res.status(status).json({ message: error.message });
   }
 });
 

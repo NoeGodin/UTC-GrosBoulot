@@ -1,53 +1,42 @@
 'use strict';
 
 import { Router } from 'express';
-import {JobSheet, Organisation} from '../entities/index.js';
-import { checkProperties, listToString } from '../utils/helpers.js';
+import { jobSheetService } from '../services/jobsheet.service.js';
 
 const router = Router();
-
-// Mock database
-const jobSheets = new Map();
-const organisations = new Map();
-
-// TODO: Delete once the database is implemented
-const organisation1 = new Organisation(123456789, "NoéCorp", "Eurl", "689, rue Bernadette Sanchez");
-const organisation2 = new Organisation(987654321, "AaronCorp", "Sarl", "5, rue Marie Langlois");
-const jobSheet1 = new JobSheet(1, 123456789, "Développement d'une application web", "cadre", "Michel Raymond", "cybersécurité", "Compiègne", "35 heures / semaine", { min: 30000, max: 35000 }, "Trouve les vulnérabilités");
-const jobSheet2 = new JobSheet(2, 987654321, "Manager du business", "ETAM", "Maxime Jougla", "manager", "Arcueil", "50 heures / semaine", { min: 10000, max: 120000 }, "Motive les équipes et gère tes vaches");
-jobSheets.set(jobSheet1.id, jobSheet1);
-jobSheets.set(jobSheet2.id, jobSheet2);
-organisations.set(organisation1.siren, organisation1);
-organisations.set(organisation2.siren, organisation2);
 
 /**
  * @swagger
  * /jobsheet:
  *   get:
  *     summary: Récupère toutes les fiches de poste
- *     tags: [JobSheets]
+ *     tags: [Fiches de poste]
  *     responses:
  *       200:
  *         description: Liste des fiches de poste
  */
 router.get('/', async (req, res) => {
-  const allJobSheets = Array.from(jobSheets.values()).map(js => js.toJSON());
-  res.json(allJobSheets);
+  try {
+    const jobSheets = await jobSheetService.getAllJobSheets(req.pool);
+    res.json(jobSheets);
+  } catch (error) {
+    res.status(500).json({ message: 'Database error occurred' });
+  }
 });
 
 /**
  * @swagger
  * /jobsheet/{id}:
  *   get:
- *     summary: Récupère une fiche de poste par son id
- *     tags: [JobSheets]
+ *     summary: Récupère une fiche de poste par son ID
+ *     tags: [Fiches de poste]
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
  *           type: integer
- *         description: Id de la fiche de poste
+ *         description: ID de la fiche de poste
  *     responses:
  *       200:
  *         description: Détails de la fiche de poste
@@ -56,15 +45,12 @@ router.get('/', async (req, res) => {
  */
 router.get('/:id', async (req, res) => {
   try {
-    const jobSheet = jobSheets.get(Number(req.params.id));
-
-    if (!jobSheet) {
-      return res.status(404).json({ message: 'Job sheet not found' });
-    }
-
-    res.json(jobSheet.toJSON());
-  } catch (e) {
-    return res.status(400).json({ message: e.message });
+    const id = Number(req.params.id);
+    const jobSheet = await jobSheetService.getJobSheetById(id, req.pool);
+    res.json(jobSheet);
+  } catch (error) {
+    const status = error.message.includes('not found') ? 404 : 400;
+    return res.status(status).json({ message: error.message });
   }
 });
 
@@ -73,14 +59,14 @@ router.get('/:id', async (req, res) => {
  * /jobsheet:
  *   post:
  *     summary: Crée une nouvelle fiche de poste
- *     tags: [JobSheets]
+ *     tags: [Fiches de poste]
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
  *             type: object
- *             required: [organisationSiren, title, positionStatus, manager, jobType, location, workRhythm, salaryRange, description]
+ *             required: [organisationSiren, title, positionStatus, manager, jobType, location, workRhythm, salaryRangeMin, salaryRangeMax, description]
  *             properties:
  *               organisationSiren:
  *                 type: integer
@@ -96,8 +82,10 @@ router.get('/:id', async (req, res) => {
  *                 type: string
  *               workRhythm:
  *                 type: string
- *               salaryRange:
- *                 type: object
+ *               salaryRangeMin:
+ *                 type: number
+ *               salaryRangeMax:
+ *                 type: number
  *                 properties:
  *                   min:
  *                     type: number
@@ -110,33 +98,112 @@ router.get('/:id', async (req, res) => {
  *         description: Fiche de poste créée avec succès
  *       400:
  *         description: Champs requis manquants ou données invalides
+ *       404:
+ *         description: Organisation non trouvée
  */
 router.post('/', async (req, res) => {
-  const { organisationSiren, title, positionStatus, manager, jobType, location, workRhythm, salaryRange, description } = req.body;
-  const requiredFields = ['organisationSiren', 'title', 'positionStatus', 'manager', 'jobType', 'location', 'workRhythm', 'salaryRange', 'description'];
-  const missingFields = checkProperties(req.body, requiredFields);
-
-  if (missingFields) {
-    const error = `Missing required field${missingFields.length > 1 ? 's' : ''}: ${listToString(missingFields)}`;
-    return res.status(400).json({ message: error });
-  }
-
   try {
-    //TODO : chance once the database is implemented
-    const organisation = organisations.get(Number(organisationSiren));
+    const newJobSheet = await jobSheetService.createJobSheet(req.body, req.pool);
+    res.status(201).json(newJobSheet);
+  } catch (error) {
+    const status = error.message.includes('not found') ? 404 : 400;
+    return res.status(status).json({ message: error.message });
+  }
+});
 
-    if (!organisation) {
-      return res.status(404).json({ message: 'Organisation not found' });
-    }
-    //TODO : chance once the database is implemented
-    const id = jobSheets.size + 1;
-    const newJobSheet = new JobSheet(id, organisationSiren, title, positionStatus, manager, jobType, location, workRhythm, salaryRange, description);
+/**
+ * @swagger
+ * /jobsheet/{id}:
+ *   put:
+ *     summary: Met à jour une fiche de poste existante
+ *     tags: [Fiches de poste]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: ID de la fiche de poste à mettre à jour
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               organisationSiren:
+ *                 type: integer
+ *               title:
+ *                 type: string
+ *               positionStatus:
+ *                 type: string
+ *               manager:
+ *                 type: string
+ *               jobType:
+ *                 type: string
+ *               location:
+ *                 type: string
+ *               workRhythm:
+ *                 type: string
+ *               salaryRangeMin:
+ *                 type: number
+ *               salaryRangeMax:
+ *                 type: number
+ *                 properties:
+ *                   min:
+ *                     type: number
+ *                   max:
+ *                     type: number
+ *               description:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Fiche de poste mise à jour avec succès
+ *       400:
+ *         description: Données invalides
+ *       404:
+ *         description: Fiche de poste non trouvée
+ */
+router.put('/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const updatedJobSheet = await jobSheetService.updateJobSheet(id, req.body, req.pool);
+    res.json(updatedJobSheet);
+  } catch (error) {
+    const status = error.message.includes('not found') ? 404 : 400;
+    return res.status(status).json({ message: error.message });
+  }
+});
 
-    jobSheets.set(id, newJobSheet);
-
-    res.status(201).json(newJobSheet.toJSON());
-  } catch (e) {
-    return res.status(400).json({ message: e.message });
+/**
+ * @swagger
+ * /jobsheet/{id}:
+ *   delete:
+ *     summary: Supprime une fiche de poste
+ *     tags: [Fiches de poste]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: ID de la fiche de poste à supprimer
+ *     responses:
+ *       200:
+ *         description: Fiche de poste supprimée avec succès
+ *       400:
+ *         description: Suppression impossible, des offres sont liées à cette fiche
+ *       404:
+ *         description: Fiche de poste non trouvée
+ */
+router.delete('/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    await jobSheetService.deleteJobSheet(id, req.pool);
+    res.json({ message: 'Job sheet deleted successfully' });
+  } catch (error) {
+    const status = error.message.includes('not found') ? 404 : 400;
+    return res.status(status).json({ message: error.message });
   }
 });
 
