@@ -1,7 +1,7 @@
 'use strict';
 
 import { Router } from 'express';
-import { userService } from '../services/userService.js';
+import { userService } from '../services/user.service.js';
 
 const router = Router();
 
