@@ -1,23 +1,28 @@
-'use strict';
+"use strict";
 
-import express from 'express';
-import swaggerUi from 'swagger-ui-express';
-import swaggerJSDoc from 'swagger-jsdoc';
-import cors from 'cors';
-import { organisationController, userController, offerController, jobSheetController } from './controllers/index.js';
-import analyticsController from './controllers/analytics.controller.js';
-import authMiddleware from './middlewares/auth.middleware.js';
-import analyticsMiddleware from './middlewares/analytics.middleware.js';
-import { PostgreSQL } from './db/db.js';
-import { logger } from './utils/logger.js';
+import express from "express";
+import swaggerUi from "swagger-ui-express";
+import swaggerJSDoc from "swagger-jsdoc";
+import cors from "cors";
+import {
+  organisationController,
+  userController,
+  offerController,
+  jobSheetController,
+} from "./controllers/index.js";
+import analyticsController from "./controllers/analytics.controller.js";
+import authMiddleware from "./middlewares/auth.middleware.js";
+import analyticsMiddleware from "./middlewares/analytics.middleware.js";
+import { PostgreSQL } from "./db/db.js";
+import { logger } from "./utils/logger.js";
 
 const swaggerOptions = {
   definition: {
-    openapi: '3.0.0',
+    openapi: "3.0.0",
     info: {
-      title: 'API Documentation',
-      version: '1.0.0',
-      description: 'Documentation de l\'API',
+      title: "API Documentation",
+      version: "1.0.0",
+      description: "Documentation de l'API",
     },
     servers: [
       {
@@ -25,11 +30,11 @@ const swaggerOptions = {
       },
     ],
   },
-  apis: ['./app/controllers/*.js', './app/server.js']
+  apis: ["./app/controllers/*.js", "./app/server.js"],
 };
 
 const swaggerUiOptions = {
-  explorer: true
+  explorer: true,
 };
 
 export const app = express();
@@ -43,36 +48,40 @@ app.use(analyticsMiddleware);
 
 app.use((err, req, res, next) => {
   logger.error(`Unhandled error: ${err.message}`);
-  res.status(500).json({ message: 'Internal server error' });
+  res.status(500).json({ message: "Internal server error" });
 });
 
 const swaggerSpec = swaggerJSDoc(swaggerOptions);
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, swaggerUiOptions),
+);
 
-app.use('/organisation', organisationController);
-app.use('/offer', offerController);
-app.use('/user', userController);
-app.use('/jobsheet', jobSheetController);
-app.use('/analytics', analyticsController);
+app.use("/organisation", organisationController);
+app.use("/offer", offerController);
+app.use("/user", userController);
+app.use("/jobsheet", jobSheetController);
+app.use("/analytics", analyticsController);
 
 //TODO : delete
-app.use('/api', authMiddleware, (req, res) => {
-  res.json({ message: 'Welcome to the protected API!' });
+app.use("/api", authMiddleware, (req, res) => {
+  res.json({ message: "Welcome to the protected API!" });
 });
 
 app.use((req, res) => {
   logger.warn(`Route not found: ${req.method} ${req.originalUrl}`);
-  res.status(404).json({ message: 'No route found' });
+  res.status(404).json({ message: "No route found" });
 });
 
 export const server = app.listen(port, () => {
   logger.info(`App listening on port ${port}`);
 });
 
-process.on('uncaughtException', (error) => {
+process.on("uncaughtException", (error) => {
   logger.error(`Uncaught Exception: ${error.message}`);
 });
 
-process.on('unhandledRejection', (reason, promise) => {
+process.on("unhandledRejection", (reason, promise) => {
   logger.error(`Unhandled Rejection at: ${promise}, reason: ${reason}`);
 });

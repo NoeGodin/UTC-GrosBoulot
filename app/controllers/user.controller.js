@@ -1,7 +1,7 @@
-'use strict';
+"use strict";
 
-import { Router } from 'express';
-import { userService } from '../services/user.service.js';
+import { Router } from "express";
+import { userService } from "../services/user.service.js";
 
 const router = Router();
 
@@ -58,19 +58,19 @@ const router = Router();
  *       500:
  *         description: Erreur serveur
  */
-router.post('/login', async (req, res) => {
-    try {
-        const { email, password } = req.body;
-        const result = await userService.authenticate(email, password);
+router.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const result = await userService.authenticate(email, password);
 
-        if (result.success) {
-            return res.json({ token: result.token });
-        }
-
-        return res.status(401).json({ message: 'Invalid credentials' });
-    } catch (error) {
-        return res.status(500).json({ message: 'Server error' });
+    if (result.success) {
+      return res.json({ token: result.token });
     }
+
+    return res.status(401).json({ message: "Invalid credentials" });
+  } catch (error) {
+    return res.status(500).json({ message: "Server error" });
+  }
 });
 
 export { router as userController };

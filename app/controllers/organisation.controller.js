@@ -1,7 +1,7 @@
-'use strict';
+"use strict";
 
-import { Router } from 'express';
-import { organisationService } from '../services/organisation.service.js';
+import { Router } from "express";
+import { organisationService } from "../services/organisation.service.js";
 
 const router = Router();
 
@@ -15,12 +15,14 @@ const router = Router();
  *       200:
  *         description: Liste des organisations
  */
-router.get('/', async (req, res) => {
+router.get("/", async (req, res) => {
   try {
-    const organisations = await organisationService.getAllOrganisations(req.pool);
+    const organisations = await organisationService.getAllOrganisations(
+      req.pool,
+    );
     res.json(organisations);
   } catch (error) {
-    res.status(500).json({ message: 'Database error occurred' });
+    res.status(500).json({ message: "Database error occurred" });
   }
 });
 
@@ -43,13 +45,16 @@ router.get('/', async (req, res) => {
  *       404:
  *         description: Organisation non trouvée
  */
-router.get('/:siren', async (req, res) => {
+router.get("/:siren", async (req, res) => {
   try {
     const siren = Number(req.params.siren);
-    const organisation = await organisationService.getOrganisationBySiren(siren, req.pool);
+    const organisation = await organisationService.getOrganisationBySiren(
+      siren,
+      req.pool,
+    );
     res.json(organisation);
   } catch (error) {
-    const status = error.message.includes('not found') ? 404 : 400;
+    const status = error.message.includes("not found") ? 404 : 400;
     return res.status(status).json({ message: error.message });
   }
 });
@@ -84,12 +89,15 @@ router.get('/:siren', async (req, res) => {
  *       409:
  *         description: Organisation déjà existante
  */
-router.post('/', async (req, res) => {
+router.post("/", async (req, res) => {
   try {
-    const newOrganisation = await organisationService.createOrganisation(req.body, req.pool);
+    const newOrganisation = await organisationService.createOrganisation(
+      req.body,
+      req.pool,
+    );
     res.status(201).json(newOrganisation);
   } catch (error) {
-    const status = error.message.includes('already exists') ? 409 : 400;
+    const status = error.message.includes("already exists") ? 409 : 400;
     return res.status(status).json({ message: error.message });
   }
 });
@@ -128,13 +136,17 @@ router.post('/', async (req, res) => {
  *       404:
  *         description: Organisation non trouvée
  */
-router.put('/:siren', async (req, res) => {
+router.put("/:siren", async (req, res) => {
   try {
     const siren = Number(req.params.siren);
-    const updatedOrganisation = await organisationService.updateOrganisation(siren, req.body, req.pool);
+    const updatedOrganisation = await organisationService.updateOrganisation(
+      siren,
+      req.body,
+      req.pool,
+    );
     res.json(updatedOrganisation);
   } catch (error) {
-    const status = error.message.includes('not found') ? 404 : 400;
+    const status = error.message.includes("not found") ? 404 : 400;
     return res.status(status).json({ message: error.message });
   }
 });
@@ -158,13 +170,13 @@ router.put('/:siren', async (req, res) => {
  *       404:
  *         description: Organisation non trouvée
  */
-router.delete('/:siren', async (req, res) => {
+router.delete("/:siren", async (req, res) => {
   try {
     const siren = Number(req.params.siren);
     await organisationService.deleteOrganisation(siren, req.pool);
-    res.json({ message: 'Organisation deleted successfully' });
+    res.json({ message: "Organisation deleted successfully" });
   } catch (error) {
-    const status = error.message.includes('not found') ? 404 : 400;
+    const status = error.message.includes("not found") ? 404 : 400;
     return res.status(status).json({ message: error.message });
   }
 });

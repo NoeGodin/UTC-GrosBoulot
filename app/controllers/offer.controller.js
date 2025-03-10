@@ -1,7 +1,7 @@
-'use strict';
+"use strict";
 
-import { Router } from 'express';
-import { offerService } from '../services/offer.service.js';
+import { Router } from "express";
+import { offerService } from "../services/offer.service.js";
 
 const router = Router();
 
@@ -15,12 +15,12 @@ const router = Router();
  *       200:
  *         description: Liste des offres
  */
-router.get('/', async (req, res) => {
+router.get("/", async (req, res) => {
   try {
     const offers = await offerService.getAllOffers(req.pool);
     res.json(offers);
   } catch (error) {
-    res.status(500).json({ message: 'Database error occurred' });
+    res.status(500).json({ message: "Database error occurred" });
   }
 });
 
@@ -43,13 +43,13 @@ router.get('/', async (req, res) => {
  *       404:
  *         description: Offre non trouvée
  */
-router.get('/:id', async (req, res) => {
+router.get("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     const offer = await offerService.getOfferById(id, req.pool);
     res.json(offer);
   } catch (error) {
-    const status = error.message.includes('not found') ? 404 : 400;
+    const status = error.message.includes("not found") ? 404 : 400;
     return res.status(status).json({ message: error.message });
   }
 });
@@ -85,12 +85,12 @@ router.get('/:id', async (req, res) => {
  *       400:
  *         description: Champs requis manquants ou données invalides
  */
-router.post('/', async (req, res) => {
+router.post("/", async (req, res) => {
   try {
     const newOffer = await offerService.createOffer(req.body, req.pool);
     res.status(201).json(newOffer);
   } catch (error) {
-    const status = error.message.includes('not found') ? 404 : 400;
+    const status = error.message.includes("not found") ? 404 : 400;
     return res.status(status).json({ message: error.message });
   }
 });
@@ -134,13 +134,13 @@ router.post('/', async (req, res) => {
  *       404:
  *         description: Offre non trouvée
  */
-router.put('/:id', async (req, res) => {
+router.put("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     const updatedOffer = await offerService.updateOffer(id, req.body, req.pool);
     res.json(updatedOffer);
   } catch (error) {
-    const status = error.message.includes('not found') ? 404 : 400;
+    const status = error.message.includes("not found") ? 404 : 400;
     return res.status(status).json({ message: error.message });
   }
 });
@@ -164,13 +164,13 @@ router.put('/:id', async (req, res) => {
  *       404:
  *         description: Offre non trouvée
  */
-router.delete('/:id', async (req, res) => {
+router.delete("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     await offerService.deleteOffer(id, req.pool);
-    res.json({ message: 'Offer deleted successfully' });
+    res.json({ message: "Offer deleted successfully" });
   } catch (error) {
-    const status = error.message.includes('not found') ? 404 : 400;
+    const status = error.message.includes("not found") ? 404 : 400;
     return res.status(status).json({ message: error.message });
   }
 });
