@@ -1,0 +1,43 @@
+DROP SCHEMA IF EXISTS ai16ngar CASCADE;
+CREATE SCHEMA ai16ngar;
+SET SCHEMA 'ai16ngar';
+
+CREATE TABLE IF NOT EXISTS organisations (
+    siren INTEGER PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    type VARCHAR(100) NOT NULL,
+    headOffice TEXT NOT NULL,
+    createdAt TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updatedAt TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_organisations_siren ON organisations(siren);
+
+CREATE TABLE IF NOT EXISTS job_sheets (
+    id SERIAL PRIMARY KEY,
+    organisationSiren INTEGER NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    positionStatus VARCHAR(100) NOT NULL,
+    manager VARCHAR(255) NOT NULL,
+    jobType VARCHAR(100) NOT NULL,
+    location VARCHAR(255) NOT NULL,
+    workRhythm VARCHAR(100) NOT NULL,
+    salaryRangeMin INTEGER NOT NULL,
+    salaryRangeMax INTEGER NOT NULL,
+    description TEXT NOT NULL,
+    createdAt TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updatedAt TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (organisationSiren) REFERENCES organisations(siren) ON DELETE CASCADE
+);
+-- TODO : need to add offers object to job_sheets
+
+CREATE TABLE IF NOT EXISTS offers (
+    id SERIAL PRIMARY KEY,
+    jobSheetId INTEGER NOT NULL,
+    state VARCHAR(100) NOT NULL,
+    validityDate DATE NOT NULL,
+    indication VARCHAR(255) NOT NULL,
+    numberOfRequestedPieces INTEGER NOT NULL,
+    createdAt TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updatedAt TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (jobSheetId) REFERENCES job_sheets(id) ON DELETE CASCADE
+);

@@ -1,17 +1,9 @@
 'use strict';
 
 import { Router } from 'express';
-import { Organisation } from '../entities/index.js';
+import { organisationService } from '../services/organisation.service.js';
 
 const router = Router();
-
-// Mock database
-const organisations = new Map();
-//TODO : delete once the database is implemented
-const organisation1 = new Organisation(123456789, "NoéCorp", "Eurl", "689, rue Bernadette Sanchez");
-const organisation2 = new Organisation(987654321, "AaronCorp", "Sarl", "5, rue Marie Langlois");
-organisations.set(organisation1.siren, organisation1);
-organisations.set(organisation2.siren, organisation2);
 
 /**
  * @swagger
@@ -24,19 +16,23 @@ organisations.set(organisation2.siren, organisation2);
  *         description: Liste des organisations
  */
 router.get('/', async (req, res) => {
-  const allOrganisations = Array.from(organisations.values()).map(org => org.toJSON());
-  res.json(allOrganisations);
+  try {
+    const organisations = await organisationService.getAllOrganisations(req.pool);
+    res.json(organisations);
+  } catch (error) {
+    res.status(500).json({ message: 'Database error occurred' });
+  }
 });
 
 /**
  * @swagger
- * /organisation/{id}:
+ * /organisation/{siren}:
  *   get:
  *     summary: Récupère une organisation par son SIREN
  *     tags: [Organisations]
  *     parameters:
  *       - in: path
- *         name: id
+ *         name: siren
  *         required: true
  *         schema:
  *           type: integer
@@ -47,17 +43,14 @@ router.get('/', async (req, res) => {
  *       404:
  *         description: Organisation non trouvée
  */
-router.get('/:id', async (req, res) => {
+router.get('/:siren', async (req, res) => {
   try {
-    const organisation = organisations.get(Number(req.params.id));
-
-    if (!organisation) {
-      return res.status(404).json({ message: 'Organisation not found' });
-    }
-
-    res.json(organisation.toJSON());
-  } catch (e) {
-    return res.status(400).json({ message: e.message });
+    const siren = Number(req.params.siren);
+    const organisation = await organisationService.getOrganisationBySiren(siren, req.pool);
+    res.json(organisation);
+  } catch (error) {
+    const status = error.message.includes('not found') ? 404 : 400;
+    return res.status(status).json({ message: error.message });
   }
 });
 
@@ -92,23 +85,12 @@ router.get('/:id', async (req, res) => {
  *         description: Organisation déjà existante
  */
 router.post('/', async (req, res) => {
-  const { siren, name, type, headOffice } = req.body;
-
-  if (!siren || !name || !type || !headOffice) {
-    return res.status(400).json({ message: 'Missing required fields: siren, name, type, headOffice' });
-  }
-
   try {
-    if (organisations.has(siren)) {
-      return res.status(409).json({ message: 'Organisation already exists' });
-    }
-
-    const newOrganisation = new Organisation(siren, name, type, headOffice);
-    organisations.set(siren, newOrganisation);
-
-    res.status(201).json(newOrganisation.toJSON());
-  } catch (e) {
-    return res.status(400).json({ message: e.message, stack: e.stack });
+    const newOrganisation = await organisationService.createOrganisation(req.body, req.pool);
+    res.status(201).json(newOrganisation);
+  } catch (error) {
+    const status = error.message.includes('already exists') ? 409 : 400;
+    return res.status(status).json({ message: error.message });
   }
 });
 
@@ -148,9 +130,42 @@ router.post('/', async (req, res) => {
  */
 router.put('/:siren', async (req, res) => {
   try {
-      //update organisation
-  } catch (e) {
-    return res.status(400).json({ message: e.message });
+    const siren = Number(req.params.siren);
+    const updatedOrganisation = await organisationService.updateOrganisation(siren, req.body, req.pool);
+    res.json(updatedOrganisation);
+  } catch (error) {
+    const status = error.message.includes('not found') ? 404 : 400;
+    return res.status(status).json({ message: error.message });
+  }
+});
+
+/**
+ * @swagger
+ * /organisation/{siren}:
+ *   delete:
+ *     summary: Supprime une organisation
+ *     tags: [Organisations]
+ *     parameters:
+ *       - in: path
+ *         name: siren
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: SIREN de l'organisation à supprimer
+ *     responses:
+ *       200:
+ *         description: Organisation supprimée avec succès
+ *       404:
+ *         description: Organisation non trouvée
+ */
+router.delete('/:siren', async (req, res) => {
+  try {
+    const siren = Number(req.params.siren);
+    await organisationService.deleteOrganisation(siren, req.pool);
+    res.json({ message: 'Organisation deleted successfully' });
+  } catch (error) {
+    const status = error.message.includes('not found') ? 404 : 400;
+    return res.status(status).json({ message: error.message });
   }
 });
 

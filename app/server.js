@@ -3,9 +3,13 @@
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 import swaggerJSDoc from 'swagger-jsdoc';
-import { organisationController, userController } from './controllers/index.js';
+import cors from 'cors';
+import { organisationController, userController, offerController, jobSheetController } from './controllers/index.js';
+import analyticsController from './controllers/analytics.controller.js';
 import authMiddleware from './middlewares/auth.middleware.js';
-
+import analyticsMiddleware from './middlewares/analytics.middleware.js';
+import { PostgreSQL } from './db/db.js';
+import { logger } from './utils/logger.js';
 
 const swaggerOptions = {
   definition: {
@@ -17,39 +21,58 @@ const swaggerOptions = {
     },
     servers: [
       {
-       url: `http://localhost:${process.env.PORT || 3000}`,
+        url: `http://localhost:${process.env.PORT || 3000}`,
       },
     ],
   },
-  apis: ['./app/controllers/*.js','./app/server.js']
+  apis: ['./app/controllers/*.js', './app/server.js']
 };
 
 const swaggerUiOptions = {
   explorer: true
 };
 
-
 export const app = express();
 const port = process.env.PORT || 3000;
 
+app.use(cors());
+app.use(PostgreSQL);
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(analyticsMiddleware);
+
+app.use((err, req, res, next) => {
+  logger.error(`Unhandled error: ${err.message}`);
+  res.status(500).json({ message: 'Internal server error' });
+});
 
 const swaggerSpec = swaggerJSDoc(swaggerOptions);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
 
 app.use('/organisation', organisationController);
+app.use('/offer', offerController);
 app.use('/user', userController);
+app.use('/jobsheet', jobSheetController);
+app.use('/analytics', analyticsController);
 
-// Protected route
 //TODO : delete
 app.use('/api', authMiddleware, (req, res) => {
-    res.json({ message: 'Welcome to the protected API!' });
+  res.json({ message: 'Welcome to the protected API!' });
 });
 
 app.use((req, res) => {
-    res.status(404).json({ message: 'No route found' })
+  logger.warn(`Route not found: ${req.method} ${req.originalUrl}`);
+  res.status(404).json({ message: 'No route found' });
 });
 
 export const server = app.listen(port, () => {
-  console.log(`App listening on port ${port}`)
+  logger.info(`App listening on port ${port}`);
+});
+
+process.on('uncaughtException', (error) => {
+  logger.error(`Uncaught Exception: ${error.message}`);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  logger.error(`Unhandled Rejection at: ${promise}, reason: ${reason}`);
 });

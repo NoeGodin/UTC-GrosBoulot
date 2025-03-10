@@ -1,17 +1,9 @@
 'use strict';
 
 import { Router } from 'express';
-import {generateToken} from "../utils/auth.js";
+import { userService } from '../services/user.service.js';
 
 const router = Router();
-
-// Mock database
-// TODO : delete
-const fakeUser = {
-    id: 1,
-    email: 'John@mail.com',
-    password: 'password123',
-};
 
 /**
  * @swagger
@@ -66,16 +58,19 @@ const fakeUser = {
  *       500:
  *         description: Erreur serveur
  */
-router.post('/login', (req, res) => {
-    const { email, password } = req.body;
+router.post('/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        const result = await userService.authenticate(email, password);
 
-    // TODO : replace with a database check
-    if (email === fakeUser.email && password === fakeUser.password) {
-        const token = generateToken(fakeUser);
-        return res.json({ token });
+        if (result.success) {
+            return res.json({ token: result.token });
+        }
+
+        return res.status(401).json({ message: 'Invalid credentials' });
+    } catch (error) {
+        return res.status(500).json({ message: 'Server error' });
     }
-
-    return res.status(401).json({ message: 'Invalid credentials' });
 });
 
 export { router as userController };

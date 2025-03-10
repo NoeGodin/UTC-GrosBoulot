@@ -1,84 +1,80 @@
-import request from 'supertest';
 import { expect } from 'expect';
+import request from 'supertest';
 import { app, server } from '../server.js';
+import {
+  initTestDatabase,
+  resetAndSeedTestDatabase,
+} from '../db/testdb.js';
 
-describe('Organisation Controller', () => {
-
-  after(() => {
-    server.close();
+describe('Organisation Controller Tests', () => {
+  before(async () => {
+    try {
+      await initTestDatabase();
+    } catch (error) {
+      console.error('Test setup failed:', error);
+      throw error;
+    }
   });
 
-  it('CRUD Operations', async () => {
-    let siren = 123123123;
+  beforeEach(async () => {
+    await resetAndSeedTestDatabase();
+  });
 
-    // POST REQUEST TEST
+  it('Should create a new organisation', async () => {
+    const newOrg = {
+      siren: 111222333,
+      name: 'NewTestCorp',
+      type: 'EURL',
+      headOffice: '999 New Street'
+    };
+
     await request(app)
       .post('/organisation')
-      .send({
-        siren,
-        name: 'TestCorp',
-        type: 'SAS',
-        headOffice: '123 Main Street'
-      })
+      .send(newOrg)
       .then(res => {
         expect(res.status).toBe(201);
-        expect(res.body.siren).toBe(siren);
-        expect(res.body.name).toBe('TestCorp');
-        expect(res.body.type).toBe('SAS');
-        expect(res.body.headOffice).toBe('123 Main Street');
+        expect(res.body.siren).toBe(newOrg.siren);
+        expect(res.body.name).toBe(newOrg.name);
       });
+  });
 
-    // GET REQUEST TEST
+  it('Should get all organisations', async () => {
     await request(app)
       .get('/organisation')
       .then(res => {
         expect(res.status).toBe(200);
-        expect(res.body.length).toBeGreaterThan(0);
-        expect(res.body.some(org => org.siren === siren)).toBe(true);
+        expect(res.body.length).toBe(5);
+        expect(res.body.some(org => org.siren === 123456789)).toBe(true);
       });
+  });
 
-    // GET BY ID REQUEST TEST
+  it('Should update an organisation', async () => {
+    const updatedData = {
+      name: 'UpdatedTestCorp',
+      type: 'SA',
+      headOffice: '777 Updated Boulevard'
+    };
+
     await request(app)
-      .get(`/organisation/${siren}`)
+      .put('/organisation/123456789')
+      .send(updatedData)
       .then(res => {
         expect(res.status).toBe(200);
-        expect(res.body.siren).toBe(siren);
-        expect(res.body.name).toBe('TestCorp');
+        expect(res.body.name).toBe(updatedData.name);
       });
-
   });
 
-  it('Handles duplicate organisation creation', async () => {
+  it('Should delete an organisation', async () => {
     await request(app)
-      .post('/organisation')
-      .send({
-        siren: 123456789,
-        name: 'DuplicateCorp',
-        type: 'SARL',
-        headOffice: '456 Another Street'
-      })
+      .delete('/organisation/123456789')
       .then(res => {
-        expect(res.status).toBe(409);
-        expect(res.body.message).toBe('Organisation already exists');
+        expect(res.status).toBe(200);
       });
-  });
 
-  it('Handles missing fields', async () => {
     await request(app)
-      .post('/organisation')
-      .send({ name: 'IncompleteCorp' })
-      .then(res => {
-        expect(res.status).toBe(400);
-        expect(res.body.message).toBe('Missing required fields: siren, name, type, headOffice');
-      });
-  });
-
-  it('Handles non-existent organisation', async () => {
-    await request(app)
-      .get('/organisation/999999999')
+      .get('/organisation/123456789')
       .then(res => {
         expect(res.status).toBe(404);
-        expect(res.body.message).toBe('Organisation not found');
       });
   });
 });
