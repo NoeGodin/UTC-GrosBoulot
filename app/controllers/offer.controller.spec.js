@@ -20,7 +20,7 @@ describe("Offer Controller Tests", () => {
   it("Should create a new offer", async () => {
     const newOffer = {
       jobSheetId: 1, // Assuming job sheet with ID 1 exists in test DB
-      state: "PENDING",
+      state: "non publiée",
       validityDate: "2025-12-31",
       indication: "Urgent delivery",
       numberOfRequestedPieces: 5,
@@ -43,7 +43,7 @@ describe("Offer Controller Tests", () => {
   it("Should fail to create an offer with missing fields", async () => {
     const incompleteOffer = {
       jobSheetId: 1,
-      state: "PENDING",
+      state: "non publiée",
     };
 
     await request(app)
@@ -93,7 +93,7 @@ describe("Offer Controller Tests", () => {
 
   it("Should update an existing offer", async () => {
     const updatedData = {
-      state: "ACCEPTED",
+      state: "non publiée",
       indication: "Updated indication",
       numberOfRequestedPieces: 10,
     };
@@ -125,7 +125,7 @@ describe("Offer Controller Tests", () => {
 
   it("Should fail to update a non-existent offer", async () => {
     const updatedData = {
-      state: "ACCEPTED",
+      state: "non publiée",
     };
 
     await request(app)
