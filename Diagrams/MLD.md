@@ -8,7 +8,7 @@
 
 **Offre**(#id, id_fiche_de_poste=>Fiche_de_poste, etat, date_validite, indication, nombre_de_piece_jointes)
 
-**Utilisateur**(#email, nom, prenom, mot_de_passe, telephone, **recruteur_organisation_siren**=>Organisation, est_admin : bool)
+**Utilisateur**(#email, nom, prenom, mot_de_passe, statut, telephone, **recruteur_organisation_siren**=>Organisation, est_admin : bool)
 
 **Candidature**(#email_utilisateur=>Utilisateur,#id_offre=>Offre, **statut**)
 
