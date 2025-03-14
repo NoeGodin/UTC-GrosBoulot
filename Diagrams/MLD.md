@@ -1,6 +1,8 @@
+par défaut tous les champs seront NOT NULL
+
 **Organisation**(#id, nom, type, siege_social)
 
-**Demande_Organisation**(#id, nom, type, siege_social, statut)
+**Demande_Organisation**(#id, nom, type, siege_social, statut, demandeur=>Utilisateur)
 
 **Demande_Recruteur**(#email, organisationId)
 
