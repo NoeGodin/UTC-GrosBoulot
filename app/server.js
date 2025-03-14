@@ -75,7 +75,7 @@ app.use((req, res) => {
 });
 
 export const server = app.listen(port, () => {
-  logger.info(`App listening on port ${port}`);
+  console.info(`App listening on port ${port}`);
 });
 
 process.on("uncaughtException", (error) => {

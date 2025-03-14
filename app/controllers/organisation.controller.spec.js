@@ -21,7 +21,7 @@ describe("Organisation Controller Tests", () => {
     const newOrg = {
       siren: 111222333,
       name: "NewTestCorp",
-      type: "EURL",
+      type: "Eurl",
       headOffice: "999 New Street",
     };
 
@@ -48,7 +48,7 @@ describe("Organisation Controller Tests", () => {
   it("Should update an organisation", async () => {
     const updatedData = {
       name: "UpdatedTestCorp",
-      type: "SA",
+      type: "Sarl",
       headOffice: "777 Updated Boulevard",
     };
 

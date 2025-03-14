@@ -19,9 +19,9 @@ describe("JobSheet Controller Tests", () => {
 
   it("Should create a new job sheet", async () => {
     const newJobSheet = {
-      organisationSiren: 123456789, // Assuming this organisation exists in test DB
+      organisationSiren: 123456789,
       title: "Software Developer",
-      positionStatus: "OPEN",
+      positionStatus: "cadre",
       manager: "John Smith",
       jobType: "FULL_TIME",
       location: "Paris",
@@ -66,7 +66,7 @@ describe("JobSheet Controller Tests", () => {
     const jobSheetWithBadOrg = {
       organisationSiren: 999999999, // Assuming this doesn't exist
       title: "Software Developer",
-      positionStatus: "OPEN",
+      positionStatus: "cadre",
       manager: "John Smith",
       jobType: "FULL_TIME",
       location: "Paris",
@@ -126,7 +126,7 @@ describe("JobSheet Controller Tests", () => {
   it("Should update an existing job sheet", async () => {
     const updatedData = {
       title: "Senior Software Developer",
-      positionStatus: "URGENT",
+      positionStatus: "stagiaire",
       salaryRangeMin: 40000,
       salaryRangeMax: 60000,
     };

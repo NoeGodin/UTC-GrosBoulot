@@ -1,5 +1,8 @@
 # UTC AI16
 
+Graphes : disponible dans le dossier `Diagrams`
+Maquette : https://www.figma.com/design/1DcWMAHUzdnPrT7oI7ZkQO/AI16?node-id=2-706&t=XUZeN8kOr1zgrE2G-1
+
 ## Modalités 
 
 - Un rendu par module (un ou plusieurs TDs) -> dernier commit avant la date de rendu
