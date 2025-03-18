@@ -74,6 +74,8 @@ router.get("/:id", async (req, res) => {
  *                 type: string
  *               positionStatus:
  *                 type: string
+ *                 enum: ["cadre", "ETAM", "ouvrier", "stagiaire", "alternant", "apprenti", "intérimaire", "freelance", "indépendant", "auto-entrepreneur", "portage salarial", "volontaire", "bénévole", "service civique", "autre"]
+ *                 description: Statut du poste (valeurs autorisées définies par l'enum position_status)
  *               manager:
  *                 type: string
  *               jobType:
@@ -140,6 +142,8 @@ router.post("/", async (req, res) => {
  *                 type: string
  *               positionStatus:
  *                 type: string
+ *                 enum: ["cadre", "ETAM", "ouvrier", "stagiaire", "alternant", "apprenti", "intérimaire", "freelance", "indépendant", "auto-entrepreneur", "portage salarial", "volontaire", "bénévole", "service civique", "autre"]
+ *                 description: Statut du poste (valeurs autorisées définies par l'enum position_status)
  *               manager:
  *                 type: string
  *               jobType:

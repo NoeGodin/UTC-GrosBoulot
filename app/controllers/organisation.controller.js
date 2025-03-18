@@ -79,6 +79,8 @@ router.get("/:siren", async (req, res) => {
  *                 type: string
  *               type:
  *                 type: string
+ *                 enum: ["association", "Eurl", "Sarl", "SASU"]
+ *                 description: Type d'entreprise (valeurs autorisées définies par l'enum organisation_type)
  *               headOffice:
  *                 type: string
  *     responses:
@@ -124,8 +126,8 @@ router.post("/", async (req, res) => {
  *             properties:
  *               name:
  *                 type: string
- *               type:
- *                 type: string
+ *                 enum: ["association", "Eurl", "Sarl", "SASU"]
+ *                 description: Type d'entreprise (valeurs autorisées définies par l'enum organisation_type)
  *               headOffice:
  *                 type: string
  *     responses:

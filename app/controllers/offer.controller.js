@@ -72,6 +72,8 @@ router.get("/:id", async (req, res) => {
  *                 type: integer
  *               state:
  *                 type: string
+ *                 enum: ["non publiée", "publiée", "expirée"]
+ *                 description: Statut de l'offre (valeurs autorisées définies par l'enum offer_state)
  *               validityDate:
  *                 type: string
  *                 format: date
@@ -119,6 +121,8 @@ router.post("/", async (req, res) => {
  *                 type: integer
  *               state:
  *                 type: string
+ *                 enum: ["non publiée", "publiée", "expirée"]
+ *                 description: Statut de l'offre (valeurs autorisées définies par l'enum offer_state)
  *               validityDate:
  *                 type: string
  *                 format: date
