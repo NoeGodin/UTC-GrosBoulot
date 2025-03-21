@@ -13,7 +13,6 @@ import {
 import analyticsController from "./controllers/analytics.controller.js";
 import authMiddleware from "./middlewares/auth.middleware.js";
 import analyticsMiddleware from "./middlewares/analytics.middleware.js";
-import { PostgreSQL } from "./db/db.js";
 import { logger } from "./utils/logger.js";
 
 const swaggerOptions = {
@@ -41,7 +40,6 @@ export const app = express();
 const port = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(PostgreSQL);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(analyticsMiddleware);

@@ -4,30 +4,28 @@ import { checkProperties, listToString } from "../utils/helpers.js";
 
 const organisationService = {
   async getAllOrganisations(pool) {
-    const client = await pool.connect();
     try {
-      const result = await client.query("SELECT * FROM organisations");
-      return result.rows;
-    } finally {
-      client.release();
+      const [result] = await pool.query("SELECT * FROM organisations");
+      return result;
+    } catch (error) {
+      throw error;
     }
   },
 
   async getOrganisationBySiren(siren, pool) {
-    const client = await pool.connect();
     try {
-      const result = await client.query(
-        "SELECT * FROM organisations WHERE siren = $1",
+      const [result] = await pool.query(
+        "SELECT * FROM organisations WHERE siren = ?",
         [siren],
       );
 
-      if (result.rows.length === 0) {
+      if (result.length === 0) {
         throw new Error("Organisation not found");
       }
 
-      return result.rows[0];
-    } finally {
-      client.release();
+      return result[0];
+    } catch (error) {
+      throw error;
     }
   },
 
@@ -43,26 +41,24 @@ const organisationService = {
       );
     }
 
-    const client = await pool.connect();
     try {
-      // Check if organisation already exists
-      const checkResult = await client.query(
-        "SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = $1)",
+      const [checkResult] = await pool.query(
+        "SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = ?) as exists_value",
         [siren],
       );
 
-      if (checkResult.rows[0].exists) {
+      if (checkResult[0].exists_value) {
         throw new Error("Organisation already exists");
       }
 
-      const insertResult = await client.query(
-        "INSERT INTO organisations (siren, name, type, headOffice) VALUES ($1, $2, $3, $4) RETURNING *",
+      const [insertResult] = await pool.query(
+        "INSERT INTO organisations (siren, name, type, headOffice) VALUES (?, ?, ?, ?)",
         [siren, name, type, headOffice],
       );
 
-      return insertResult.rows[0];
-    } finally {
-      client.release();
+      return this.getOrganisationBySiren(siren, pool);
+    } catch (error) {
+      throw error;
     }
   },
 
@@ -71,67 +67,59 @@ const organisationService = {
       throw new Error("No fields to update provided");
     }
 
-    const client = await pool.connect();
     try {
-      // Check if organisation exists
-      const checkResult = await client.query(
-        "SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = $1)",
+      const [checkResult] = await pool.query(
+        "SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = ?) as exists_value",
         [siren],
       );
 
-      if (!checkResult.rows[0].exists) {
+      if (!checkResult[0].exists_value) {
         throw new Error("Organisation not found");
       }
 
-      // Build update query dynamically based on provided fields
-      const updateFields = Object.entries(updateData).map(
-        ([key, _], index) => `${key} = $${index + 1}`,
-      );
-
+      const updateFields = Object.keys(updateData).map((key) => `${key} = ?`);
       const queryParams = [...Object.values(updateData), siren];
+
       const updateQuery = `
         UPDATE organisations 
         SET ${updateFields.join(", ")} 
-        WHERE siren = $${queryParams.length} 
-        RETURNING *
+        WHERE siren = ?
       `;
 
-      const result = await client.query(updateQuery, queryParams);
-      return result.rows[0];
-    } finally {
-      client.release();
+      await pool.query(updateQuery, queryParams);
+
+      return this.getOrganisationBySiren(siren, pool);
+    } catch (error) {
+      throw error;
     }
   },
 
   async deleteOrganisation(siren, pool) {
-    const client = await pool.connect();
     try {
-      // Check if organisation exists
-      const checkResult = await client.query(
-        "SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = $1)",
+      const [checkResult] = await pool.query(
+        "SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = ?) as exists_value",
         [siren],
       );
 
-      if (!checkResult.rows[0].exists) {
+      if (!checkResult[0].exists_value) {
         throw new Error("Organisation not found");
       }
 
-      // Check if there are related job sheets
-      const jobSheetCheck = await client.query(
-        "SELECT EXISTS(SELECT 1 FROM job_sheets WHERE organisationSiren = $1)",
+      const [jobSheetCheck] = await pool.query(
+        "SELECT EXISTS(SELECT 1 FROM job_sheets WHERE organisationSiren = ?) as exists_value",
         [siren],
       );
 
-      if (jobSheetCheck.rows[0].exists) {
+      if (jobSheetCheck[0].exists_value) {
         throw new Error(
           "Cannot delete organisation with associated job sheets. Delete job sheets first.",
         );
       }
 
-      await client.query("DELETE FROM organisations WHERE siren = $1", [siren]);
+      await pool.query("DELETE FROM organisations WHERE siren = ?", [siren]);
       return true;
-    } finally {
-      client.release();
+    } catch (error) {
+      throw error;
     }
   },
 };
