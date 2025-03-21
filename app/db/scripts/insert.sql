@@ -1,16 +1,11 @@
-SET SCHEMA 'ai16ngar';
-TRUNCATE TABLE offers CASCADE;
-TRUNCATE TABLE job_sheets CASCADE;
-TRUNCATE TABLE organisations CASCADE;
-
-ALTER SEQUENCE job_sheets_id_seq RESTART WITH 1;
-ALTER SEQUENCE offers_id_seq RESTART WITH 1;
+ALTER TABLE job_sheets AUTO_INCREMENT = 1;
+ALTER TABLE offers AUTO_INCREMENT = 1;
 
 INSERT INTO organisations (siren, name, type, headOffice) VALUES
     (123456789, 'NoéCorp', 'Eurl', '689, rue Bernadette Sanchez'),
     (987654321, 'AaronCorp', 'Sarl', '5, rue Marie Langlois'),
     (456789123, 'TechSolutions', 'SASU', '42, avenue des Innovations, Paris'),
-    (789123456, 'EcoVert', 'SASU', '18, boulevard de l''Environnement, Lyon'),
+    (789123456, 'EcoVert', 'SASU', '18, boulevard de l\'Environnement, Lyon'),
     (321654987, 'ConsultGroup', 'association', '77, rue de la Consultation, Nantes');
 
 INSERT INTO job_sheets (organisationSiren, title, positionStatus, manager, jobType, location, workRhythm, salaryRangeMin, salaryRangeMax, description)
@@ -38,8 +33,8 @@ INSERT INTO offers (jobSheetId, state, validityDate, indication, numberOfRequest
 
 INSERT INTO users (email, firstName, lastName, mobile, password, recruiterOrganisationSiren, isAdmin, status)
 VALUES
-    ('test@test.com', 'Test', 'Test', '0612345678', 'test', NULL, FALSE,'active'),
-     ('admin@admin.com', 'Admin', 'Admin', '0612345678', 'admin', NULL, TRUE, 'active'),
+    ('test@test.com', 'Test', 'Test', '0612345678', 'test', NULL, FALSE, 'active'),
+    ('admin@admin.com', 'Admin', 'Admin', '0612345678', 'admin', NULL, TRUE, 'active'),
     ('alice.dupont@example.com', 'Alice', 'Dupont', '0612345678', 'hashed_password1', NULL, FALSE, 'active'),
     ('bob.martin@example.com', 'Bob', 'Martin', '0623456789', 'hashed_password2', 123456789, TRUE, 'active'),
     ('charlie.durand@example.com', 'Charlie', 'Durand', '0634567890', 'hashed_password3', 987654321, FALSE, 'active'),
@@ -94,7 +89,7 @@ VALUES
     (111111111, 'NewTech', 'Sarl', '15, rue des Startups, Paris', 'en attente', 'diane.leclerc@example.com'),
     (987654321, 'AaronCorp', 'Sarl', '5, rue Marie Langlois', 'accepté', 'charlie.durand@example.com'),
     (222222222, 'GreenWorld', 'SASU', '12, rue Verte, Bordeaux', 'refusé', 'ian.renard@example.com'),
-    (333333333, 'EduFuture', 'association', '8, boulevard de l''Éducation, Marseille', 'en attente','eric.bernard@example.com');
+    (333333333, 'EduFuture', 'association', '8, boulevard de l\'Éducation, Marseille', 'en attente','eric.bernard@example.com');
 
 INSERT INTO attachements (emailUser, offerId, path, name)
 VALUES
