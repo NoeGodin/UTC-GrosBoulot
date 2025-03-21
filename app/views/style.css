@@ -1,0 +1,53 @@
+:root {
+	--user-color: #7749F8;
+	--recruiter-color: ;
+	--admin-color: ;
+}
+
+html,
+body {
+  height: 100%
+}
+
+header {
+	color: white;
+	font-weight: bold;
+	padding-top: .5em;
+	padding-bottom: .5em;
+}
+
+h1 {
+	padding: 1rem 3rem;
+}
+
+.user-header {
+	background-color: var(--user-color);
+}
+
+.unregistered-user-header {
+}
+
+main {
+	container-type: inline-size; 
+	/* container query */
+}
+
+form {
+	display: grid;
+	gap: 8px;
+	grid-template-columns: repeat(2, 1fr);
+	grid-auto-rows: auto;
+	
+	max-width: 70ex; !important
+
+	button[type="submit"], details {
+		grid-column: span 2;
+	}
+}
+
+/* 93.09% sur https://caniuse.com/css-container-queries */
+@container (max-width: 600px) {
+	form div{
+		grid-column: span 2;
+	}
+}

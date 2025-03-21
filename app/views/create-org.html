@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gros Boulot - Inscription</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header class="user-header registered-user-header text-center">
+        <nav class="navbar navbar-expand-md navbar-dark bg-purple">
+            <div class="container-fluid">
+                <!-- Brand/logo that's always visible -->
+                <a class="navbar-brand d-md-none mx-auto" href="#">
+                    Gros Boulot <i class="bi bi-badge-tm"></i>
+                </a>
+
+                <!-- Hamburger toggle button for mobile -->
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <!-- Collapsible content -->
+                <div class="collapse navbar-collapse" id="navbarContent">
+                    <div class="row w-100 align-items-center">
+                        <!-- Left navigation items -->
+                        <div class="col-md-4">
+                            <ul class="navbar-nav">
+                                <li class="nav-item">
+                                    <a class="nav-link active" href="#">Offres</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="#">Mes candidatures</a>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Center title (hidden on mobile, shown on md and up) -->
+                        <div class="col-md-4 text-center d-none d-md-block">
+                            <span class="navbar-text fw-bold">
+                                Gros Boulot <i class="bi bi-badge-tm"></i>
+                            </span>
+                        </div>
+
+                        <!-- Right icons -->
+                        <div class="col-md-4 text-end">
+                            <a href="#" class="nav-link d-inline-block text-white me-2">
+                                <i class="bi bi-person"></i>
+                            </a>
+                            <a href="#" class="nav-link d-inline-block text-white">
+                                <i class="bi bi-arrow-right-square"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <main>
+        <h1>Demande de création d'entreprise</h1>
+        <form class="container-md register-form mt-3">
+            <div>
+                <label for="siren" class="form-label">Siren</label>
+                <input type="text" class="form-control" id="siren">
+            </div>
+            <div>
+                <label for="org-type" class="form-label">Type</label>
+                <select class="form-select" name="org-type" id="org-type">
+                    <option value="SARL">SARL</option>
+                </select>
+            </div>
+            <div>
+                <label for="Nom" class="form-label">Nom</label>
+                <input type="text" class="form-control" id="Nom">
+            </div>
+            <div>
+                <label for="sige-social" class="form-label">Siren</label>
+                <input type="address" class="form-control" id="siege-social">
+            </div>
+            <button type="submit" class="btn btn-primary submit-button">Envoyer</button>
+        </form>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
