@@ -1,18 +1,20 @@
 "use strict";
 
 import { checkProperties, listToString } from "../utils/helpers.js";
+import { pool } from "../db/db.js";
 
 const organisationService = {
-  async getAllOrganisations(pool) {
+  async getAllOrganisations() {
     try {
       const [result] = await pool.query("SELECT * FROM organisations");
       return result;
     } catch (error) {
+      console.log(error);
       throw error;
     }
   },
 
-  async getOrganisationBySiren(siren, pool) {
+  async getOrganisationBySiren(siren) {
     try {
       const [result] = await pool.query(
         "SELECT * FROM organisations WHERE siren = ?",
@@ -29,7 +31,7 @@ const organisationService = {
     }
   },
 
-  async createOrganisation(organisationData, pool) {
+  async createOrganisation(organisationData) {
     const { siren, name, type, headOffice } = organisationData;
 
     const requiredFields = ["siren", "name", "type", "headOffice"];
@@ -56,13 +58,13 @@ const organisationService = {
         [siren, name, type, headOffice],
       );
 
-      return this.getOrganisationBySiren(siren, pool);
+      return this.getOrganisationBySiren(siren);
     } catch (error) {
       throw error;
     }
   },
 
-  async updateOrganisation(siren, updateData, pool) {
+  async updateOrganisation(siren, updateData) {
     if (Object.keys(updateData).length === 0) {
       throw new Error("No fields to update provided");
     }
@@ -88,13 +90,13 @@ const organisationService = {
 
       await pool.query(updateQuery, queryParams);
 
-      return this.getOrganisationBySiren(siren, pool);
+      return this.getOrganisationBySiren(siren);
     } catch (error) {
       throw error;
     }
   },
 
-  async deleteOrganisation(siren, pool) {
+  async deleteOrganisation(siren) {
     try {
       const [checkResult] = await pool.query(
         "SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = ?) as exists_value",

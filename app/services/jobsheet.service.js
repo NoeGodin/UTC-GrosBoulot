@@ -7,22 +7,7 @@ const jobSheetService = {
   async getAllJobSheets() {
     try {
       const [jobSheets] = await pool.query("SELECT * FROM job_sheets");
-
-      const jobSheetsWithOffers = await Promise.all(
-        jobSheets.map(async (row) => {
-          const [offers] = await pool.query(
-            "SELECT * FROM offers WHERE jobSheetId = ?",
-            [row.id],
-          );
-
-          return {
-            ...row,
-            offers: offers,
-          };
-        }),
-      );
-
-      return jobSheetsWithOffers;
+      return jobSheets;
     } catch (error) {
       throw error;
     }
@@ -39,14 +24,8 @@ const jobSheetService = {
         throw new Error("Job sheet not found");
       }
 
-      const [offers] = await pool.query(
-        "SELECT * FROM offers WHERE jobSheetId = ?",
-        [id],
-      );
-
       return {
         ...result[0],
-        offers: offers,
       };
     } catch (error) {
       throw error;
@@ -121,7 +100,7 @@ const jobSheetService = {
         [insertResult.insertId],
       );
 
-      return { ...newJob[0], offers: [] };
+      return { ...newJob[0] };
     } catch (error) {
       throw error;
     }
@@ -169,14 +148,8 @@ const jobSheetService = {
         [id],
       );
 
-      const [offers] = await pool.query(
-        "SELECT * FROM offers WHERE jobSheetId = ?",
-        [id],
-      );
-
       return {
         ...result[0],
-        offers: offers,
       };
     } catch (error) {
       throw error;
