@@ -2,6 +2,12 @@
 
 Graphes : disponible dans le dossier `Diagrams`
 Maquette : https://www.figma.com/design/1DcWMAHUzdnPrT7oI7ZkQO/AI16?node-id=2-706&t=XUZeN8kOr1zgrE2G-1
+Pages principales du site: (NORMAL = candidat, Recruteur, BACKOFFICE = Admin)
+
+- app/views/011-NORMAL-offres.html     
+- app/views/013-RECRUTEUR-offres.html
+- app/views/016-BACKOFFICE-utilisateurs.html
+
 
 ## Modalités 
 
@@ -18,6 +24,7 @@ Maquette : https://www.figma.com/design/1DcWMAHUzdnPrT7oI7ZkQO/AI16?node-id=2-70
 4) Carte du site (Liens entre les différentes pages)
 5) Prototype à faire valider (dessin, figma, etc)
 6) Version statique du site
+
 
 ## Installation
 
