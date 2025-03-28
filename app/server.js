@@ -1,10 +1,10 @@
-"use strict";
-
 import express from "express";
 import swaggerUi from "swagger-ui-express";
 import swaggerJSDoc from "swagger-jsdoc";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import path from "path";
+import { fileURLToPath } from "url";
 import {
   organisationController,
   userController,
@@ -15,6 +15,9 @@ import analyticsController from "./controllers/analytics.controller.js";
 import { authMiddleware } from "./middlewares/auth.middleware.js";
 import analyticsMiddleware from "./middlewares/analytics.middleware.js";
 import { logger } from "./utils/logger.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const swaggerOptions = {
   definition: {
@@ -39,6 +42,11 @@ const swaggerUiOptions = {
 
 export const app = express();
 const port = process.env.PORT || 3000;
+
+app.set("view engine", "ejs");
+app.set("views", path.resolve(__dirname, "views"));
+
+app.use(express.static(path.resolve(__dirname, "public")));
 
 app.use(cors());
 app.use(cookieParser());

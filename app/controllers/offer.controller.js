@@ -18,7 +18,11 @@ const router = Router();
 router.get("/", async (req, res) => {
   try {
     const offers = await offerService.getAllOffers();
-    res.json(offers);
+
+    res.render("offers", {
+      offers: offers || [],
+      title: "Nos Offres",
+    });
   } catch (error) {
     res.status(500).json({ message: "Database error occurred" });
   }
