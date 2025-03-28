@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { analytics } from "../utils/logger.js";
-import authMiddleware from "../middlewares/auth.middleware.js";
+import { authMiddleware } from "../middlewares/auth.middleware.js";
 
 const router = Router();
 

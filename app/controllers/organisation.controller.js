@@ -17,9 +17,7 @@ const router = Router();
  */
 router.get("/", async (req, res) => {
   try {
-    const organisations = await organisationService.getAllOrganisations(
-      req.pool,
-    );
+    const organisations = await organisationService.getAllOrganisations();
     res.json(organisations);
   } catch (error) {
     res.status(500).json({ message: "Database error occurred" });
@@ -48,10 +46,8 @@ router.get("/", async (req, res) => {
 router.get("/:siren", async (req, res) => {
   try {
     const siren = Number(req.params.siren);
-    const organisation = await organisationService.getOrganisationBySiren(
-      siren,
-      req.pool,
-    );
+    const organisation =
+      await organisationService.getOrganisationBySiren(siren);
     res.json(organisation);
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;
@@ -95,7 +91,6 @@ router.post("/", async (req, res) => {
   try {
     const newOrganisation = await organisationService.createOrganisation(
       req.body,
-      req.pool,
     );
     res.status(201).json(newOrganisation);
   } catch (error) {
@@ -126,6 +121,8 @@ router.post("/", async (req, res) => {
  *             properties:
  *               name:
  *                 type: string
+ *               type:
+ *                 type: string
  *                 enum: ["association", "Eurl", "Sarl", "SASU"]
  *                 description: Type d'entreprise (valeurs autorisées définies par l'enum organisation_type)
  *               headOffice:
@@ -144,7 +141,6 @@ router.put("/:siren", async (req, res) => {
     const updatedOrganisation = await organisationService.updateOrganisation(
       siren,
       req.body,
-      req.pool,
     );
     res.json(updatedOrganisation);
   } catch (error) {
@@ -175,7 +171,7 @@ router.put("/:siren", async (req, res) => {
 router.delete("/:siren", async (req, res) => {
   try {
     const siren = Number(req.params.siren);
-    await organisationService.deleteOrganisation(siren, req.pool);
+    await organisationService.deleteOrganisation(siren);
     res.json({ message: "Organisation deleted successfully" });
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;

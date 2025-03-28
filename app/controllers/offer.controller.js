@@ -17,7 +17,7 @@ const router = Router();
  */
 router.get("/", async (req, res) => {
   try {
-    const offers = await offerService.getAllOffers(req.pool);
+    const offers = await offerService.getAllOffers();
     res.json(offers);
   } catch (error) {
     res.status(500).json({ message: "Database error occurred" });
@@ -46,7 +46,7 @@ router.get("/", async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const offer = await offerService.getOfferById(id, req.pool);
+    const offer = await offerService.getOfferById(id);
     res.json(offer);
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;
@@ -89,7 +89,7 @@ router.get("/:id", async (req, res) => {
  */
 router.post("/", async (req, res) => {
   try {
-    const newOffer = await offerService.createOffer(req.body, req.pool);
+    const newOffer = await offerService.createOffer(req.body);
     res.status(201).json(newOffer);
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;
@@ -141,7 +141,7 @@ router.post("/", async (req, res) => {
 router.put("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const updatedOffer = await offerService.updateOffer(id, req.body, req.pool);
+    const updatedOffer = await offerService.updateOffer(id, req.body);
     res.json(updatedOffer);
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;
@@ -171,7 +171,7 @@ router.put("/:id", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    await offerService.deleteOffer(id, req.pool);
+    await offerService.deleteOffer(id);
     res.json({ message: "Offer deleted successfully" });
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;

@@ -1,52 +1,28 @@
 "use strict";
 
 import { checkProperties, listToString } from "../utils/helpers.js";
+import { pool } from "../db/db.js";
 
 const offerService = {
-  async getAllOffers(pool) {
+  async getAllOffers() {
     try {
       const [result] = await pool.query(`
-        SELECT o.*, j.* 
-        FROM offers o
-        LEFT JOIN job_sheets j ON o.jobSheetId = j.id
+        SELECT j.*, o.*
+        FROM offers o LEFT JOIN job_sheets j ON o.jobSheetId = j.id
       `);
-
-      return result.map((row) => {
-        const jobSheet = row.jobsheetid
-          ? {
-              id: row.jobsheetid,
-              organisationSiren: row.organisationsiren,
-              title: row.title,
-              positionStatus: row.positionstatus,
-              manager: row.manager,
-              jobType: row.jobtype,
-              location: row.location,
-              workRhythm: row.workrhythm,
-              salaryRangeMin: row.salaryrangemin,
-              salaryRangeMax: row.salaryrangemax,
-              description: row.description,
-            }
-          : null;
-
-        return {
-          id: row.id,
-          jobSheet,
-          state: row.state,
-          validityDate: row.validitydate,
-          indication: row.indication,
-          numberOfRequestedPieces: row.numberofrequestedpieces,
-        };
-      });
+      console.log(result);
+      return result;
     } catch (error) {
+      console.log();
       throw error;
     }
   },
 
-  async getOfferById(id, pool) {
+  async getOfferById(id) {
     try {
       const [result] = await pool.query(
         `
-        SELECT o.*, j.* 
+        SELECT j.*, o.*
         FROM offers o
         LEFT JOIN job_sheets j ON o.jobSheetId = j.id
         WHERE o.id = ?
@@ -57,38 +33,13 @@ const offerService = {
       if (result.length === 0) {
         throw new Error("Offer not found");
       }
-
-      const row = result[0];
-      const jobSheet = row.jobsheetid
-        ? {
-            id: row.jobsheetid,
-            organisationSiren: row.organisationsiren,
-            title: row.title,
-            positionStatus: row.positionstatus,
-            manager: row.manager,
-            jobType: row.jobtype,
-            location: row.location,
-            workRhythm: row.workrhythm,
-            salaryRangeMin: row.salaryrangemin,
-            salaryRangeMax: row.salaryrangemax,
-            description: row.description,
-          }
-        : null;
-
-      return {
-        id: row.id,
-        jobSheet,
-        state: row.state,
-        validityDate: row.validitydate,
-        indication: row.indication,
-        numberOfRequestedPieces: row.numberofrequestedpieces,
-      };
+      return result[0];
     } catch (error) {
       throw error;
     }
   },
 
-  async createOffer(offerData, pool) {
+  async createOffer(offerData) {
     const {
       jobSheetId,
       state,
@@ -130,13 +81,13 @@ const offerService = {
 
       const offerId = insertResult.insertId;
 
-      return this.getOfferById(offerId, pool);
+      return this.getOfferById(offerId);
     } catch (error) {
       throw error;
     }
   },
 
-  async updateOffer(id, updateData, pool) {
+  async updateOffer(id, updateData) {
     if (Object.keys(updateData).length === 0) {
       throw new Error("No fields to update provided");
     }
@@ -173,13 +124,13 @@ const offerService = {
 
       await pool.query(updateQuery, queryParams);
 
-      return this.getOfferById(id, pool);
+      return this.getOfferById(id);
     } catch (error) {
       throw error;
     }
   },
 
-  async deleteOffer(id, pool) {
+  async deleteOffer(id) {
     try {
       const [checkResult] = await pool.query(
         "SELECT EXISTS(SELECT 1 FROM offers WHERE id = ?) as exists_value",
