@@ -2,10 +2,12 @@
 class AppHeader extends HTMLElement {
     constructor() {
         super();
-        
+
         // Créer un shadow root
-        const shadowRoot = this.attachShadow({ mode: 'open' });
-        
+        const shadowRoot = this.attachShadow({
+            mode: 'open'
+        });
+
         // Styles du composant
         shadowRoot.innerHTML = `
             <style>

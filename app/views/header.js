@@ -14,12 +14,12 @@ function headerNavLink(label, href) {
 }
 
 class LoggedUserHeader extends HTMLElement {
-  constructor() {
-    super();
-  }
+    constructor() {
+        super();
+    }
 
-  connectedCallback() {
-    this.innerHTML = `
+    connectedCallback() {
+        this.innerHTML = `
         <header id="user-header" class="registered-user-header text-center">
         <nav class="navbar navbar-expand-md navbar-dark">
             <div class="container-fluid">
@@ -59,14 +59,14 @@ class LoggedUserHeader extends HTMLElement {
     </header>
     `
 
-    const header = document.getElementById("user-header");
-    header.className += ", " + this.getHeaderClass();
+        const header = document.getElementById("user-header");
+        header.className += ", " + this.getHeaderClass();
 
-    const navigation = document.getElementById("header-navigation");
-    for (let link of this.getNavLinks()) {
-        navigation.appendChild(headerNavLink(link.label, link.href));
+        const navigation = document.getElementById("header-navigation");
+        for (let link of this.getNavLinks()) {
+            navigation.appendChild(headerNavLink(link.label, link.href));
+        }
     }
-  }
 }
 
 class NormalUserHeader extends LoggedUserHeader {
@@ -75,8 +75,7 @@ class NormalUserHeader extends LoggedUserHeader {
     }
 
     getNavLinks() {
-        return[
-            {
+        return [{
                 label: "Offres",
                 href: ""
             },
@@ -93,16 +92,10 @@ class RecruteurUserHeader extends LoggedUserHeader {
     }
 
     getNavLinks() {
-        return[
-            {
-                label: "Offres",
-                href: ""
-            },
-            {
-                label: "Mes Candidatures",
-                href: ""
-            }
-        ];
+        return [{
+            label: "Offres",
+            href: ""
+        }, ];
     }
 }
 class BackofficeUserHeader extends LoggedUserHeader {
@@ -111,13 +104,16 @@ class BackofficeUserHeader extends LoggedUserHeader {
     }
 
     getNavLinks() {
-        return[
-            {
-                label: "Offres",
+        return [{
+                label: "Utilisateurs",
                 href: ""
             },
             {
-                label: "Mes Candidatures",
+                label: "Organisations",
+                href: ""
+            },
+            {
+                label: "Recruteurs",
                 href: ""
             }
         ];
