@@ -4,6 +4,7 @@ import { Router } from "express";
 import { userService } from "../services/user.service.js";
 import { configureTokenCookie } from "../utils/auth.js";
 import { adminAuthMiddleware } from "../middlewares/auth.middleware.js";
+import { emailService } from "../services/mail.service.js";
 
 const router = Router();
 
@@ -108,6 +109,12 @@ router.get("/:email", adminAuthMiddleware, async (req, res) => {
 router.post("/", async (req, res) => {
   try {
     const newUser = await userService.createUser(req.body);
+
+    await emailService.sendInscriptionMail({
+      firstName: newUser.firstName,
+      lastName: newUser.lastName,
+      email: newUser.email,
+    });
     res.status(201).json(newUser);
   } catch (error) {
     const status = error.message.includes("déjà existe") ? 409 : 400;
