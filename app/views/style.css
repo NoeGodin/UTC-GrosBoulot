@@ -1,7 +1,7 @@
 :root {
-	--user-color: #7749F8;
-	--recruiter-color: ;
-	--admin-color: ;
+	--normal-color: #7749F8;
+	--recruiter-color: yellow;
+	--backoffice-color: red;
 }
 
 html,
@@ -20,11 +20,16 @@ h1 {
 	padding: 1rem 3rem;
 }
 
-.user-header {
-	background-color: var(--user-color);
+.normal-user-header {
+	background-color: var(--normal-color);
 }
 
-.unregistered-user-header {
+.recruteur-user-header {
+	background-color: var(--recruteur-color);
+}
+
+.backoffice-user-header {
+	background-color: var(--backoffice-color);
 }
 
 main {
