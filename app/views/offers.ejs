@@ -1,0 +1,117 @@
+< !DOCTYPE html >
+    <
+    html lang = "fr" >
+    <
+    head >
+    <
+    meta charset = "UTF-8" >
+    <
+    title > < %= title || 'Nos Offres' % > < /title> <
+    script type = "module"
+src = "/components/app-header.js" > < /script> <
+    style >
+    body {
+        margin: 0;
+        font - family: Arial,
+        sans - serif;
+    }
+    .container {
+        max - width: 1200 px;
+        margin: 0 auto;
+        padding: 20 px;
+    }
+    .offers - grid {
+        display: grid;
+        grid - template - columns: repeat(auto - fill, minmax(250 px, 1 fr));
+        gap: 20 px;
+    }
+    .offer - card {
+        border: 1 px solid #ddd;
+        border - radius: 8 px;
+        padding: 15 px;
+        box - shadow: 0 2 px 5 px rgba(0, 0, 0, 0.1);
+    }
+    .offer - details {
+        display: flex;
+        justify - content: space - between;
+        margin - top: 10 px;
+    }
+    .status {
+        padding: 5 px;
+        border - radius: 4 px;
+        font - size: 0.8 em;
+    }
+    .available {
+        background - color: #d4edda;
+        color: #155724;
+        }
+        .unavailable {
+            background-color: # f8d7da;
+        color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <app-header>
+        <span slot= "logo" > Mon Entreprise < /span> <
+            div slot = "nav-links" >
+            <
+            a href = "/offers" > Offres < /a> <
+            a href = "/organisations" > Organisations < /a> <
+            a href = "/profile" > Profil < /a> <
+            a href = "/logout" > Déconnexion < /a> <
+            /div> <
+            /app-header>
+
+            <
+            div class = "container" >
+            <
+            h1 > Nos Offres < /h1>
+
+            <
+            %
+            if (offers && offers.length > 0) {
+                % >
+                <
+                div class = "offers-grid" >
+                <
+                % offers.forEach(offer => {
+                    % >
+                    <
+                    div class = "offer-card" >
+                    <
+                    h2 > < %= offer.title % > < /h2> <
+                        p > < %= offer.description % > < /p> <
+                        div class = "offer-details" >
+                        <
+                        span class = "price" > < %= offer.price % > € < /span> <
+                        %
+                        if (offer.available) {
+                            % >
+                            <
+                            span class = "status available" > Disponible < /span> <
+                                %
+                        } else {
+                            % >
+                            <
+                            span class = "status unavailable" > Indisponible < /span> <
+                                %
+                        } % >
+                        <
+                        /div> <
+                        /div> <
+                        %
+                }); % >
+                <
+                /div> <
+                %
+            } else {
+                % >
+                <
+                p > Aucune offre disponible actuellement. < /p> <
+                    %
+            } % >
+            <
+            /div> <
+            /body> <
+            /html>
