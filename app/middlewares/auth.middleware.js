@@ -3,29 +3,84 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-const authMiddleware = (req, res, next) => {
-  // Check if authorization header is set
-  if (req.headers?.authorization) {
-    try {
-      // Decode & verify the JWT token
-      req.user = jwt.verify(req.headers.authorization, process.env.JWT_SECRET);
-    } catch (err) {
-      // If token verification fails, return 401 status code
-      return res.status(401).json({
-        error: {
-          msg: "Failed to authenticate token!",
-        },
-      });
-    }
-  } else {
-    // If no authorization header is present, return 401 status code
-    return res.status(401).json({
-      error: {
-        msg: "No token!",
-      },
-    });
-  }
-  next();
-};
+/**
+ * Extracts and verifies a JWT token from either Authorization header or cookies
+ * @param {Object} req - Express request object
+ * @param {Object} options - Additional verification options
+ * @param {boolean} [options.adminOnly=false] - Require admin rights
+ * @returns {Object} Verified token payload or error response
+ */
+export function verifyToken(req, options = { adminOnly: false }) {
+  let token;
 
-export default authMiddleware;
+  // Extract token from Authorization header
+  if (
+    req.headers.authorization &&
+    req.headers.authorization.startsWith("Bearer ")
+  ) {
+    token = req.headers.authorization.split(" ")[1];
+  }
+
+  // If no token in header, check cookies
+  if (!token && req.cookies?.accessToken) {
+    token = req.cookies.accessToken;
+  }
+
+  if (!token) {
+    return {
+      error: {
+        status: 401,
+        message: "No token provided!",
+      },
+    };
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    if (options.adminOnly && !decoded.isAdmin) {
+      return {
+        error: {
+          status: 403,
+          message: "Access denied. Admin rights required!",
+        },
+      };
+    }
+
+    return { decoded };
+  } catch (err) {
+    if (err.name === "TokenExpiredError") {
+      return {
+        error: {
+          status: 401,
+          message: "Token has expired!",
+        },
+      };
+    }
+
+    return {
+      error: {
+        status: 401,
+        message: "Failed to authenticate token!",
+      },
+    };
+  }
+}
+
+export function createAuthMiddleware(options = {}) {
+  return (req, res, next) => {
+    const result = verifyToken(req, options);
+
+    if (result.error) {
+      return res
+        .status(result.error.status)
+        .json({ error: { msg: result.error.message } });
+    }
+
+    req.user = result.decoded;
+    next();
+  };
+}
+
+export const authMiddleware = createAuthMiddleware();
+export const adminAuthMiddleware = createAuthMiddleware({ adminOnly: true });

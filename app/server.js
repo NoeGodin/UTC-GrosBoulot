@@ -4,6 +4,7 @@ import express from "express";
 import swaggerUi from "swagger-ui-express";
 import swaggerJSDoc from "swagger-jsdoc";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import {
   organisationController,
   userController,
@@ -11,7 +12,7 @@ import {
   jobSheetController,
 } from "./controllers/index.js";
 import analyticsController from "./controllers/analytics.controller.js";
-import authMiddleware from "./middlewares/auth.middleware.js";
+import { authMiddleware } from "./middlewares/auth.middleware.js";
 import analyticsMiddleware from "./middlewares/analytics.middleware.js";
 import { logger } from "./utils/logger.js";
 
@@ -40,6 +41,7 @@ export const app = express();
 const port = process.env.PORT || 3000;
 
 app.use(cors());
+app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(analyticsMiddleware);
