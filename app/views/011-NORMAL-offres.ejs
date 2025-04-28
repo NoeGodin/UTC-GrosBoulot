@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gros Boulot - <%= title %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <%- include('header', { userType: userType }) %>
+    <main>
+        <h1><%= title %></h1>
+        <div class="container d-grid gap-3">
+            <button class="btn btn-secondary w-50">Recruter / Devenir Recruteur</button>
+
+            <form id="searchForm" action="/offer" method="GET">
+                <div class="d-flex align-items-center">
+                    <input class="form-control flex-grow-1 me-2" name="search" placeholder="Recherche" value="<%= search || '' %>">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="bi bi-search"></i>
+                    </button>
+                    <i class="bi bi-filter fs-3"></i>
+                </div>
+            </form>
+
+            <table class="table">
+                <thead class="table-light table-hover">
+                    <tr>
+                        <th scope="col">#</th>
+                        <th scope="col">Nom organisation</th>
+                        <th scope="col">Intitulé</th>
+                        <th scope="col">Lieu</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (offers && offers.length > 0) { %>
+                        <%  offers.forEach((offer, index) => { %>
+                            <tr>
+                                <th scope="row"><%= index + 1 %></th>
+                                <td><%= offer.organizationame %></td>
+                                <td><%= offer.title %></td>
+                                <td><%= offer.location %></td>
+                            </tr>
+                        <% }); %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="4" class="text-center">Aucune offre disponible</td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+
+            <nav>
+                <ul class="pagination justify-content-center">
+                    <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %>">
+                        <a class="page-link" href="/offer?page=<%= currentPage - 1 %>&search=<%= search || '' %>" aria-label="Précédent">
+                            <span aria-hidden="true">&lt;</span>
+                        </a>
+                    </li>
+
+                    <% for(let i = 1; i <= totalPages; i++) { %>
+                        <li class="page-item <%= i === currentPage ? 'active' : '' %>">
+                            <a class="page-link" href="/offer?page=<%= i %>&search=<%= search || '' %>"><%= i %></a>
+                        </li>
+                    <% } %>
+
+                    <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %>">
+                        <a class="page-link" href="/offer?page=<%= currentPage + 1 %>&search=<%= search || '' %>" aria-label="Suivant">
+                            <span aria-hidden="true">&gt;</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelector('.bi-filter').addEventListener('click', function() {
+                alert('Fonctionnalité de filtres avancés à implémenter');
+            });
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

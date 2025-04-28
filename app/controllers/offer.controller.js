@@ -17,13 +17,22 @@ const router = Router();
  */
 router.get("/", async (req, res) => {
   try {
-    const offers = await offerService.getAllOffers();
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 5;
+    const search = req.query.search || "";
 
-    res.render("offers", {
-      offers: offers || [],
+    const result = await offerService.getAllOffers(page, limit, search);
+
+    res.render("011-NORMAL-offres", {
+      offers: result.offers || [],
       title: "Nos Offres",
+      userType: "normal",
+      currentPage: result.currentPage,
+      totalPages: result.totalPages,
+      search: result.search,
     });
   } catch (error) {
+    console.error("Error fetching offers:", error);
     res.status(500).json({ message: "Database error occurred" });
   }
 });
