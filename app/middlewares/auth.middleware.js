@@ -1,3 +1,5 @@
+"use strict";
+
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 
@@ -67,6 +69,12 @@ export function verifyToken(req, options = { adminOnly: false }) {
   }
 }
 
+/**
+ * Middleware to authenticate users and add decoded user information to the request
+ * @param {Object} options - Authentication options
+ * @param {boolean} [options.adminOnly=false] - Require admin rights
+ * @returns {Function} Express middleware function
+ */
 export function createAuthMiddleware(options = {}) {
   return (req, res, next) => {
     const result = verifyToken(req, options);
@@ -77,7 +85,14 @@ export function createAuthMiddleware(options = {}) {
         .json({ error: { msg: result.error.message } });
     }
 
-    req.user = result.decoded;
+    // infos to request
+    req.user = {
+      email: result.decoded.email,
+      isAdmin: result.decoded.isAdmin,
+      recruiterOrganisationSiren:
+        result.decoded.recruiterOrganisationSiren || null,
+    };
+
     next();
   };
 }

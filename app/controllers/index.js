@@ -4,3 +4,4 @@ export * from "./organisation.controller.js";
 export * from "./user.controller.js";
 export * from "./offer.controller.js";
 export * from "./jobsheet.controller.js";
+export * from "./candidacy.controller.js";

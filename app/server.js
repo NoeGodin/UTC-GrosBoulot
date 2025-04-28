@@ -10,6 +10,7 @@ import {
   userController,
   offerController,
   jobSheetController,
+  candidacyController,
 } from "./controllers/index.js";
 import analyticsController from "./controllers/analytics.controller.js";
 import { authMiddleware } from "./middlewares/auth.middleware.js";
@@ -71,6 +72,7 @@ app.use("/offer", offerController);
 app.use("/user", userController);
 app.use("/jobsheet", jobSheetController);
 app.use("/analytics", analyticsController);
+app.use("/candidacy", candidacyController);
 
 //TODO : delete
 app.use("/api", authMiddleware, (req, res) => {
