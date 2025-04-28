@@ -9,7 +9,6 @@ const organisationService = {
       const [result] = await pool.query("SELECT * FROM organisations");
       return result;
     } catch (error) {
-      console.log(error);
       throw error;
     }
   },
