@@ -11,13 +11,12 @@ const candidacyService = {
    * @returns {boolean} - true si l'offre appartient à l'organisation, false sinon
    */
   async isOfferFromOrganisation(offerId, organisationSiren) {
-    // Si l'utilisateur n'est pas un recruteur, il n'a pas d'organisation
     if (!organisationSiren) {
       return false;
     }
 
     try {
-      // Vérifie d'abord si l'offre existe
+      // offre existe
       const [offerCheck] = await pool.query(
         "SELECT EXISTS(SELECT 1 FROM offers WHERE id = ?) as exists_value",
         [offerId],
@@ -27,7 +26,7 @@ const candidacyService = {
         throw new Error("Offer not found");
       }
 
-      // Vérifie si l'offre appartient à l'organisation du recruteur
+      // offre appartient à l'organisation du recruteur
       const [result] = await pool.query(
         `
         SELECT EXISTS(
@@ -119,16 +118,45 @@ const candidacyService = {
 
   async getCandidacy(email, offerId) {
     try {
-      const [result] = await pool.query(
+      const [candidacyResult] = await pool.query(
         "SELECT * FROM candidacies WHERE email = ? AND offerId = ?",
         [email, offerId],
       );
 
-      if (result.length === 0) {
+      if (candidacyResult.length === 0) {
         throw new Error("Candidacy not found");
       }
 
-      return result[0];
+      const candidacy = candidacyResult[0];
+
+      // pièces jointes associées
+      const [attachmentsResult] = await pool.query(
+        "SELECT id, path, name, createdAt, updatedAt FROM attachements WHERE emailUser = ? AND offerId = ?",
+        [email, offerId],
+      );
+
+      const [offerResult] = await pool.query(
+        `
+        SELECT o.*, j.title as jobTitle, j.organisationSiren, org.name as organisationName
+        FROM offers o
+        JOIN job_sheets j ON o.jobSheetId = j.id
+        JOIN organisations org ON j.organisationSiren = org.siren
+        WHERE o.id = ?
+      `,
+        [offerId],
+      );
+
+      const [userResult] = await pool.query(
+        "SELECT firstName, lastName, mobile FROM users WHERE email = ?",
+        [email],
+      );
+
+      return {
+        ...candidacy,
+        attachments: attachmentsResult,
+        offer: offerResult.length > 0 ? offerResult[0] : null,
+        user: userResult.length > 0 ? userResult[0] : null,
+      };
     } catch (error) {
       throw error;
     }
@@ -146,7 +174,7 @@ const candidacyService = {
       );
     }
 
-    // Validate status value if provided
+    // Valider le statut
     const validStatusValues = ["en attente", "refusé", "accepté"];
     const candidacyStatus = status || "en attente";
     if (!validStatusValues.includes(candidacyStatus)) {
@@ -156,7 +184,7 @@ const candidacyService = {
     }
 
     try {
-      // Check if user exists
+      // utilisateur existe
       const [userCheck] = await pool.query(
         "SELECT EXISTS(SELECT 1 FROM users WHERE email = ?) as exists_value",
         [email],
@@ -166,7 +194,7 @@ const candidacyService = {
         throw new Error("User not found");
       }
 
-      // Check if offer exists
+      // offre existe
       const [offerCheck] = await pool.query(
         "SELECT EXISTS(SELECT 1 FROM offers WHERE id = ?) as exists_value",
         [offerId],
@@ -176,7 +204,7 @@ const candidacyService = {
         throw new Error("Offer not found");
       }
 
-      // Check if the offer is published
+      // offre publiée
       const [offerState] = await pool.query(
         "SELECT state FROM offers WHERE id = ?",
         [offerId],
@@ -186,7 +214,7 @@ const candidacyService = {
         throw new Error("Cannot apply to an unpublished or expired offer");
       }
 
-      // Check if candidacy already exists
+      // candidat existe deja
       const [candidacyCheck] = await pool.query(
         "SELECT EXISTS(SELECT 1 FROM candidacies WHERE email = ? AND offerId = ?) as exists_value",
         [email, offerId],
@@ -196,13 +224,11 @@ const candidacyService = {
         throw new Error("User has already applied to this offer");
       }
 
-      // Insert candidacy
       await pool.query(
         "INSERT INTO candidacies (email, offerId, status) VALUES (?, ?, ?)",
         [email, offerId, candidacyStatus],
       );
 
-      // Get the inserted candidacy
       const [newCandidacy] = await pool.query(
         "SELECT * FROM candidacies WHERE email = ? AND offerId = ?",
         [email, offerId],
@@ -215,7 +241,6 @@ const candidacyService = {
   },
 
   async updateCandidacyStatus(email, offerId, newStatus) {
-    // Validate status value
     const validStatusValues = ["en attente", "refusé", "accepté"];
     if (!validStatusValues.includes(newStatus)) {
       throw new Error(
@@ -224,7 +249,7 @@ const candidacyService = {
     }
 
     try {
-      // Check if candidacy exists
+      // candidat existe
       const [candidacyCheck] = await pool.query(
         "SELECT EXISTS(SELECT 1 FROM candidacies WHERE email = ? AND offerId = ?) as exists_value",
         [email, offerId],
@@ -234,13 +259,11 @@ const candidacyService = {
         throw new Error("Candidacy not found");
       }
 
-      // Update candidacy status
       await pool.query(
         "UPDATE candidacies SET status = ? WHERE email = ? AND offerId = ?",
         [newStatus, email, offerId],
       );
 
-      // Get the updated candidacy
       const [updatedCandidacy] = await pool.query(
         "SELECT * FROM candidacies WHERE email = ? AND offerId = ?",
         [email, offerId],
@@ -254,7 +277,7 @@ const candidacyService = {
 
   async deleteCandidacy(email, offerId) {
     try {
-      // Check if candidacy exists
+      // candidat existe
       const [candidacyCheck] = await pool.query(
         "SELECT EXISTS(SELECT 1 FROM candidacies WHERE email = ? AND offerId = ?) as exists_value",
         [email, offerId],
@@ -264,7 +287,6 @@ const candidacyService = {
         throw new Error("Candidacy not found");
       }
 
-      // Delete candidacy
       await pool.query(
         "DELETE FROM candidacies WHERE email = ? AND offerId = ?",
         [email, offerId],

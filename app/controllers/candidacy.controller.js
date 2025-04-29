@@ -146,7 +146,7 @@ router.get("/offer/:offerId", authMiddleware, async (req, res) => {
  * @swagger
  * /candidacy/{email}/{offerId}:
  *   get:
- *     summary: Récupère une candidature spécifique (utilisateur concerné, recruteurs de l'organisation ou admin seulement)
+ *     summary: Récupère une candidature spécifique avec ses pièces jointes associées (utilisateur concerné, recruteurs de l'organisation ou admin seulement)
  *     tags: [Candidatures]
  *     security:
  *       - BearerAuth: []
@@ -165,7 +165,7 @@ router.get("/offer/:offerId", authMiddleware, async (req, res) => {
  *         description: ID de l'offre
  *     responses:
  *       200:
- *         description: Détails de la candidature
+ *         description: Détails de la candidature incluant les pièces jointes, les détails de l'offre et de l'utilisateur
  *       401:
  *         description: Non authentifié
  *       403:
