@@ -274,7 +274,22 @@ router.post("/login", async (req, res) => {
 });
 
 /**
- * Route de déconnexion pour effacer le cookie de jeton d'accès
+ * @swagger
+ * /user/logout:
+ *   post:
+ *     summary: Déconnecte l'utilisateur en effaçant le cookie d'authentification
+ *     tags: [Authentification]
+ *     responses:
+ *       200:
+ *         description: Déconnexion réussie
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Déconnexion réussie
  */
 router.post("/logout", (req, res) => {
   res.clearCookie("accessToken", {
