@@ -12,6 +12,7 @@ import {
   jobSheetController,
   candidacyController,
   requestOrganisationController,
+  requestRecruiterController,
 } from "./controllers/index.js";
 import analyticsController from "./controllers/analytics.controller.js";
 import { authMiddleware } from "./middlewares/auth.middleware.js";
@@ -75,6 +76,7 @@ app.use("/jobsheet", jobSheetController);
 app.use("/analytics", analyticsController);
 app.use("/candidacy", candidacyController);
 app.use("/request-organisation", requestOrganisationController);
+app.use("/request-recruiter", requestRecruiterController);
 
 //TODO : delete
 app.use("/api", authMiddleware, (req, res) => {
