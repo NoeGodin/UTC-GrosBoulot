@@ -20,4 +20,4 @@ router.get("/stats", authMiddleware, (req, res) => {
   res.json(analytics.getStats());
 });
 
-export default router;
+export { router as analyticsController };

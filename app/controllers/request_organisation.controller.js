@@ -86,7 +86,7 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
  *       401:
  *         description: Non authentifié
  */
-router.get("/can-request/check", authMiddleware, async (req, res) => {
+router.get("/can-request", authMiddleware, async (req, res) => {
   try {
     const userEmail = req.user.email;
     const canRequest =
