@@ -3,6 +3,7 @@
 import { checkProperties, listToString } from "../utils/helpers.js";
 import { pool } from "../db/db.js";
 import fs from "fs/promises";
+import { userService } from "./user.service.js";
 
 const attachmentService = {
   /**
@@ -13,15 +14,7 @@ const attachmentService = {
    */
   async getAttachmentsByUserAndOffer(email, offerId) {
     try {
-      // user existe ?
-      const [userCheck] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM users WHERE email = ?) as exists_value",
-        [email],
-      );
-
-      if (!userCheck[0].exists_value) {
-        throw new Error("User not found");
-      }
+      const userCheck = await userService.userExists(email);
 
       // offre existe ?
       const [offerCheck] = await pool.query(

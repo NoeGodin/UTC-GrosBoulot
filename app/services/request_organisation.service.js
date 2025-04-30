@@ -2,6 +2,7 @@
 
 import { checkProperties, listToString } from "../utils/helpers.js";
 import { pool } from "../db/db.js";
+import { userService } from "./user.service.js";
 
 const requestOrganisationService = {
   /**
@@ -74,15 +75,7 @@ const requestOrganisationService = {
    */
   async canUserRequestOrganisation(email) {
     try {
-      // user existe ?
-      const [userCheck] = await pool.query(
-        "SELECT * FROM users WHERE email = ?",
-        [email],
-      );
-
-      if (userCheck.length === 0) {
-        throw new Error("User not found");
-      }
+      const userCheck = await userService.userExists(email);
 
       // user recruteur ?
       if (userCheck[0].recruiterOrganisationSiren) {
@@ -119,17 +112,8 @@ const requestOrganisationService = {
     }
 
     try {
-      // user existe
-      const [userCheck] = await pool.query(
-        "SELECT * FROM users WHERE email = ?",
-        [requester],
-      );
-
-      if (userCheck.length === 0) {
-        throw new Error("User not found");
-      }
-
-      if (userCheck[0].recruiterOrganisationSiren) {
+      const userCheck = await userService.userExists(requester);
+      if (userCheck.recruiterOrganisationSiren) {
         throw new Error("User is already a recruiter for an organization");
       }
 

@@ -40,16 +40,7 @@ const userService = {
    */
   async authenticate(email, password) {
     try {
-      const [userResults] = await pool.query(
-        "SELECT * FROM users WHERE email = ?",
-        [email],
-      );
-
-      if (userResults.length === 0) {
-        return { success: false, message: "Utilisateur non trouvé" };
-      }
-
-      const user = userResults[0];
+      const user = await userService.userExists(email);
 
       if (user.status !== "active") {
         return { success: false, message: "Compte inactif" };
@@ -194,14 +185,7 @@ const userService = {
     }
 
     try {
-      const [checkResult] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM users WHERE email = ?) as exists_value",
-        [email],
-      );
-
-      if (!checkResult[0].exists_value) {
-        throw new Error("Utilisateur non trouvé");
-      }
+      await this.userExists(email);
 
       const updateFields = Object.keys(updateData).map((key) => `${key} = ?`);
       const queryParams = [...Object.values(updateData), email];
@@ -241,6 +225,29 @@ const userService = {
       return true;
     } catch (error) {
       console.error("Erreur de suppression de l'utilisateur :", error);
+      throw error;
+    }
+  },
+
+  /**
+   * Vérifie si un utilisateur existe
+   * @param {string} email - Email de l'utilisateur
+   * @returns {Promise<user>} - l'utilisateur s'il existe
+   * @throws {Error} - Si throwError est true et que l'utilisateur n'existe pas
+   */
+  async userExists(email) {
+    try {
+      const [userCheck] = await pool.query(
+        "SELECT * FROM users WHERE email = ?",
+        [email],
+      );
+
+      if (userCheck.length === 0) {
+        throw new Error("User not found");
+      }
+
+      return userCheck[0];
+    } catch (error) {
       throw error;
     }
   },
