@@ -3,66 +3,20 @@
 import { Router } from "express";
 import { attachmentService } from "../services/attachments.service.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
-import multer from "multer";
-import path from "path";
-import fs from "fs";
-
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    const uploadDir = path.join(process.cwd(), "uploads");
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-
-    //sous-dossier utilisateur/offre
-    const userDir = path.join(
-      uploadDir,
-      req.user.email,
-      req.body.offerId.toString(),
-    );
-    if (!fs.existsSync(userDir)) {
-      fs.mkdirSync(userDir, { recursive: true });
-    }
-
-    cb(null, userDir);
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    const ext = path.extname(file.originalname);
-    cb(null, file.fieldname + "-" + uniqueSuffix + ext);
-  },
-});
-
-const fileFilter = (req, file, cb) => {
-  // fichiers accepées
-  const allowedTypes = [
-    "application/pdf",
-    "application/msword",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "image/jpeg",
-    "image/png",
-  ];
-
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(
-      new Error(
-        "Type de fichier non autorisé. Seuls PDF, DOC, DOCX, JPEG et PNG sont acceptés.",
-      ),
-      false,
-    );
-  }
-};
-
-// taille max
-const upload = multer({
-  storage: storage,
-  fileFilter: fileFilter,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
-});
+import { upload } from "../utils/file.js";
+import {
+  checkAttachmentAccessByOfferAndUser,
+  checkAttachmentAccessById,
+  checkAttachmentOwnership,
+} from "../middlewares/granular/attachment.middleware.js";
 
 const router = Router();
+
+// Gérer les erreurs de manière cohérente
+const handleErrors = (res, error) => {
+  const status = error.message.includes("not found") ? 404 : 500;
+  return res.status(status).json({ message: error.message });
+};
 
 /**
  * @swagger
@@ -95,40 +49,25 @@ const router = Router();
  *       404:
  *         description: Utilisateur ou offre non trouvé
  */
-router.get("/offer/:offerId/user/:email", authMiddleware, async (req, res) => {
-  try {
-    const offerId = Number(req.params.offerId);
-    const userEmail = req.params.email;
-    const requestingUserEmail = req.user.email;
-    const isAdmin = req.user.isAdmin;
+router.get(
+  "/offer/:offerId/user/:email",
+  authMiddleware,
+  checkAttachmentAccessByOfferAndUser,
+  async (req, res) => {
+    try {
+      const userEmail = req.params.email;
+      const offerId = Number(req.params.offerId);
 
-    const isOwner = userEmail === requestingUserEmail;
-
-    if (!isOwner && !isAdmin) {
-      const isAuthorizedRecruiter =
-        await attachmentService.isRecruiterAuthorizedForOffer(
-          requestingUserEmail,
-          offerId,
-        );
-
-      if (!isAuthorizedRecruiter) {
-        return res.status(403).json({
-          message:
-            "Access denied. You must be the owner, a recruiter of the organization, or an admin.",
-        });
-      }
+      const attachments = await attachmentService.getAttachmentsByUserAndOffer(
+        userEmail,
+        offerId,
+      );
+      res.json(attachments);
+    } catch (error) {
+      handleErrors(res, error);
     }
-
-    const attachments = await attachmentService.getAttachmentsByUserAndOffer(
-      userEmail,
-      offerId,
-    );
-    res.json(attachments);
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 500;
-    return res.status(status).json({ message: error.message });
-  }
-});
+  },
+);
 
 /**
  * @swagger
@@ -155,37 +94,19 @@ router.get("/offer/:offerId/user/:email", authMiddleware, async (req, res) => {
  *       404:
  *         description: Pièce jointe non trouvée
  */
-router.get("/:id", authMiddleware, async (req, res) => {
-  try {
-    const attachmentId = Number(req.params.id);
-    const requestingUserEmail = req.user.email;
-    const isAdmin = req.user.isAdmin;
-
-    const attachment = await attachmentService.getAttachmentById(attachmentId);
-
-    const isOwner = attachment.emailUser === requestingUserEmail;
-
-    if (!isOwner && !isAdmin) {
-      const isAuthorizedRecruiter =
-        await attachmentService.isRecruiterAuthorizedForOffer(
-          requestingUserEmail,
-          attachment.offerId,
-        );
-
-      if (!isAuthorizedRecruiter) {
-        return res.status(403).json({
-          message:
-            "Access denied. You must be the owner, a recruiter of the organization, or an admin.",
-        });
-      }
+router.get(
+  "/:id",
+  authMiddleware,
+  checkAttachmentAccessById,
+  async (req, res) => {
+    try {
+      const attachment = req.attachment;
+      res.json(attachment);
+    } catch (error) {
+      handleErrors(res, error);
     }
-
-    res.json(attachment);
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 500;
-    return res.status(status).json({ message: error.message });
-  }
-});
+  },
+);
 
 /**
  * @swagger
@@ -217,37 +138,20 @@ router.get("/:id", authMiddleware, async (req, res) => {
  *       404:
  *         description: Pièce jointe non trouvée
  */
-router.get("/download/:id", authMiddleware, async (req, res) => {
-  try {
-    const attachmentId = Number(req.params.id);
-    const requestingUserEmail = req.user.email;
-    const isAdmin = req.user.isAdmin;
-
-    const attachment = await attachmentService.getAttachmentById(attachmentId);
-
-    const isOwner = attachment.emailUser === requestingUserEmail;
-
-    if (!isOwner && !isAdmin) {
-      const isAuthorizedRecruiter =
-        await attachmentService.isRecruiterAuthorizedForOffer(
-          requestingUserEmail,
-          attachment.offerId,
-        );
-
-      if (!isAuthorizedRecruiter) {
-        return res.status(403).json({
-          message:
-            "Access denied. You must be the owner, a recruiter of the organization, or an admin.",
-        });
-      }
+router.get(
+  "/download/:id",
+  authMiddleware,
+  checkAttachmentAccessById,
+  async (req, res) => {
+    try {
+      // Utiliser l'attachment déjà récupéré par le middleware
+      const attachment = req.attachment;
+      res.download(attachment.path, attachment.name);
+    } catch (error) {
+      handleErrors(res, error);
     }
-
-    res.download(attachment.path, attachment.name);
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 500;
-    return res.status(status).json({ message: error.message });
-  }
-});
+  },
+);
 
 /**
  * @swagger
@@ -334,30 +238,20 @@ router.post("/", authMiddleware, upload.single("file"), async (req, res) => {
  *       404:
  *         description: Pièce jointe non trouvée
  */
-router.delete("/:id", authMiddleware, async (req, res) => {
-  try {
-    const attachmentId = Number(req.params.id);
-    const userEmail = req.user.email;
-    const isAdmin = req.user.isAdmin;
-
-    const isOwner = await attachmentService.isAttachmentOwner(
-      userEmail,
-      attachmentId,
-    );
-
-    if (!isOwner && !isAdmin) {
-      return res.status(403).json({
-        message: "Access denied. You must be the owner of this attachment.",
-      });
+router.delete(
+  "/:id",
+  authMiddleware,
+  checkAttachmentOwnership,
+  async (req, res) => {
+    try {
+      const attachmentId = Number(req.params.id);
+      await attachmentService.deleteAttachment(attachmentId);
+      res.json({ message: "Attachment deleted successfully" });
+    } catch (error) {
+      handleErrors(res, error);
     }
-
-    await attachmentService.deleteAttachment(attachmentId);
-    res.json({ message: "Attachment deleted successfully" });
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 500;
-    return res.status(status).json({ message: error.message });
-  }
-});
+  },
+);
 
 router.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {

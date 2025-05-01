@@ -6,8 +6,19 @@ import {
   authMiddleware,
   adminAuthMiddleware,
 } from "../middlewares/auth.middleware.js";
+import {
+  checkOfferAccess,
+  checkCandidacyAccess,
+  checkUserCandidaciesAccess,
+} from "../middlewares/granular/candidacy.middleware.js";
 
 const router = Router();
+
+// Gérer les erreurs de manière cohérente
+const handleErrors = (res, error) => {
+  const status = error.message.includes("not found") ? 404 : 400;
+  return res.status(status).json({ message: error.message });
+};
 
 /**
  * @swagger
@@ -59,27 +70,21 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
  *       404:
  *         description: Utilisateur non trouvé
  */
-router.get("/user/:email", authMiddleware, async (req, res) => {
-  try {
-    const requestedEmail = req.params.email;
-    const userEmail = req.user.email;
-    const isAdmin = req.user.isAdmin;
-
-    // seul utilisateur propriétaire ou admin
-    if (userEmail !== requestedEmail && !isAdmin) {
-      return res.status(403).json({
-        message: "Access denied. You can only access your own candidacies.",
-      });
+router.get(
+  "/user/:email",
+  authMiddleware,
+  checkUserCandidaciesAccess,
+  async (req, res) => {
+    try {
+      const requestedEmail = req.params.email;
+      const candidacies =
+        await candidacyService.getCandidaciesByUser(requestedEmail);
+      res.json(candidacies);
+    } catch (error) {
+      handleErrors(res, error);
     }
-
-    const candidacies =
-      await candidacyService.getCandidaciesByUser(requestedEmail);
-    res.json(candidacies);
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
-  }
-});
+  },
+);
 
 /**
  * @swagger
@@ -106,35 +111,20 @@ router.get("/user/:email", authMiddleware, async (req, res) => {
  *       404:
  *         description: Offre non trouvée
  */
-router.get("/offer/:offerId", authMiddleware, async (req, res) => {
-  try {
-    const offerId = Number(req.params.offerId);
-    const isAdmin = req.user.isAdmin;
-    const recruiterOrganisationSiren = req.user.recruiterOrganisationSiren;
-
-    // recruteur fait partie de l'organisation qui a posté l'offre
-    if (!isAdmin) {
-      const isAuthorizedRecruiter =
-        await candidacyService.isOfferFromOrganisation(
-          offerId,
-          recruiterOrganisationSiren,
-        );
-
-      if (!isAuthorizedRecruiter) {
-        return res.status(403).json({
-          message:
-            "Access denied. You must be a recruiter of the organization that posted this offer.",
-        });
-      }
+router.get(
+  "/offer/:offerId",
+  authMiddleware,
+  checkOfferAccess,
+  async (req, res) => {
+    try {
+      const offerId = Number(req.params.offerId);
+      const candidacies = await candidacyService.getCandidaciesByOffer(offerId);
+      res.json(candidacies);
+    } catch (error) {
+      handleErrors(res, error);
     }
-
-    const candidacies = await candidacyService.getCandidaciesByOffer(offerId);
-    res.json(candidacies);
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
-  }
-});
+  },
+);
 
 /**
  * @swagger
@@ -167,42 +157,24 @@ router.get("/offer/:offerId", authMiddleware, async (req, res) => {
  *       404:
  *         description: Candidature non trouvée
  */
-router.get("/:email/:offerId", authMiddleware, async (req, res) => {
-  try {
-    const candidateEmail = req.params.email;
-    const offerId = Number(req.params.offerId);
-    const userEmail = req.user.email;
-    const isAdmin = req.user.isAdmin;
-    const recruiterOrganisationSiren = req.user.recruiterOrganisationSiren;
-
-    const isOwnCandidacy = userEmail === candidateEmail;
-
-    // Pour les non-admin et non-propriétaires, vérifier que c'est un recruteur de l'organisation
-    if (!isAdmin && !isOwnCandidacy) {
-      const isAuthorizedRecruiter =
-        await candidacyService.isOfferFromOrganisation(
-          offerId,
-          recruiterOrganisationSiren,
-        );
-
-      if (!isAuthorizedRecruiter) {
-        return res.status(403).json({
-          message:
-            "Access denied. You must be the candidate, a recruiter of the organization, or an admin.",
-        });
-      }
+router.get(
+  "/:email/:offerId",
+  authMiddleware,
+  checkCandidacyAccess,
+  async (req, res) => {
+    try {
+      const candidateEmail = req.params.email;
+      const offerId = Number(req.params.offerId);
+      const candidacy = await candidacyService.getCandidacy(
+        candidateEmail,
+        offerId,
+      );
+      res.json(candidacy);
+    } catch (error) {
+      handleErrors(res, error);
     }
-
-    const candidacy = await candidacyService.getCandidacy(
-      candidateEmail,
-      offerId,
-    );
-    res.json(candidacy);
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
-  }
-});
+  },
+);
 
 /**
  * @swagger
@@ -239,7 +211,6 @@ router.get("/:email/:offerId", authMiddleware, async (req, res) => {
 router.post("/", authMiddleware, async (req, res) => {
   try {
     const userEmail = req.user.email;
-
     const candidacyData = {
       ...req.body,
       email: userEmail,
@@ -249,8 +220,7 @@ router.post("/", authMiddleware, async (req, res) => {
     const newCandidacy = await candidacyService.createCandidacy(candidacyData);
     res.status(201).json(newCandidacy);
   } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
+    handleErrors(res, error);
   }
 });
 
@@ -299,46 +269,31 @@ router.post("/", authMiddleware, async (req, res) => {
  *       404:
  *         description: Candidature non trouvée
  */
-router.put("/:email/:offerId", authMiddleware, async (req, res) => {
-  try {
-    const candidateEmail = req.params.email;
-    const offerId = Number(req.params.offerId);
-    const isAdmin = req.user.isAdmin;
-    const recruiterOrganisationSiren = req.user.recruiterOrganisationSiren;
-
-    // Pour les non-admin, vérifier que c'est un recruteur de l'organisation
-    if (!isAdmin) {
-      const isAuthorizedRecruiter =
-        await candidacyService.isOfferFromOrganisation(
-          offerId,
-          recruiterOrganisationSiren,
-        );
-
-      if (!isAuthorizedRecruiter) {
-        return res.status(403).json({
-          message:
-            "Access denied. Only recruiters of the organization or admins can update candidacy status.",
-        });
-      }
+router.put(
+  "/:email/:offerId",
+  authMiddleware,
+  checkOfferAccess,
+  async (req, res) => {
+    try {
+      const candidateEmail = req.params.email;
+      const offerId = Number(req.params.offerId);
+      const updatedCandidacy = await candidacyService.updateCandidacyStatus(
+        candidateEmail,
+        offerId,
+        req.body.status,
+      );
+      res.json(updatedCandidacy);
+    } catch (error) {
+      handleErrors(res, error);
     }
-
-    const updatedCandidacy = await candidacyService.updateCandidacyStatus(
-      candidateEmail,
-      offerId,
-      req.body.status,
-    );
-    res.json(updatedCandidacy);
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
-  }
-});
+  },
+);
 
 /**
  * @swagger
  * /candidacy/{email}/{offerId}:
  *   delete:
- *     summary: Supprime une candidature (recruteurs de l'organisation ou admin seulement)
+ *     summary: Supprime une candidature (utilisateur concerné, recruteurs de l'organisation ou admin seulement)
  *     tags: [Candidatures]
  *     security:
  *       - BearerAuth: []
@@ -365,35 +320,20 @@ router.put("/:email/:offerId", authMiddleware, async (req, res) => {
  *       404:
  *         description: Candidature non trouvée
  */
-router.delete("/:email/:offerId", authMiddleware, async (req, res) => {
-  try {
-    const candidateEmail = req.params.email;
-    const offerId = Number(req.params.offerId);
-    const isAdmin = req.user.isAdmin;
-    const recruiterOrganisationSiren = req.user.recruiterOrganisationSiren;
-
-    // Pour les non-admin, vérifier que c'est un recruteur de l'organisation
-    if (!isAdmin) {
-      const isAuthorizedRecruiter =
-        await candidacyService.isOfferFromOrganisation(
-          offerId,
-          recruiterOrganisationSiren,
-        );
-
-      if (!isAuthorizedRecruiter) {
-        return res.status(403).json({
-          message:
-            "Access denied. Only recruiters of the organization or admins can delete candidacies.",
-        });
-      }
+router.delete(
+  "/:email/:offerId",
+  authMiddleware,
+  checkCandidacyAccess,
+  async (req, res) => {
+    try {
+      const candidateEmail = req.params.email;
+      const offerId = Number(req.params.offerId);
+      await candidacyService.deleteCandidacy(candidateEmail, offerId);
+      res.json({ message: "Candidature deleted successfully" });
+    } catch (error) {
+      handleErrors(res, error);
     }
-
-    await candidacyService.deleteCandidacy(candidateEmail, offerId);
-    res.json({ message: "Candidature deleted successfully" });
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
-  }
-});
+  },
+);
 
 export { router as candidacyController };

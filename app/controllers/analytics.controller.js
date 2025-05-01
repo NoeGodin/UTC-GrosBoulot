@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { analytics } from "../utils/logger.js";
-import { authMiddleware } from "../middlewares/auth.middleware.js";
+import { adminAuthMiddleware } from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
@@ -16,7 +16,7 @@ const router = Router();
  *       200:
  *         description: Function statistics
  */
-router.get("/stats", authMiddleware, (req, res) => {
+router.get("/stats", adminAuthMiddleware, (req, res) => {
   res.json(analytics.getStats());
 });
 

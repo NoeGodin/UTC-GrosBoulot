@@ -3,9 +3,13 @@
 import { Router } from "express";
 import { requestOrganisationService } from "../services/request_organisation.service.js";
 import {
-  authMiddleware,
   adminAuthMiddleware,
+  authMiddleware,
 } from "../middlewares/auth.middleware.js";
+import {
+  checkCanRequest,
+  checkNotRecruiter,
+} from "../middlewares/granular/request_organisation.middleware.js";
 
 const router = Router();
 
@@ -134,46 +138,34 @@ router.get("/can-request", authMiddleware, async (req, res) => {
  *       409:
  *         description: Organisation ou demande déjà existante
  */
-router.post("/", authMiddleware, async (req, res) => {
-  try {
-    const userEmail = req.user.email;
-    const recruiterOrganisationSiren = req.user.recruiterOrganisationSiren;
+router.post(
+  "/",
+  authMiddleware,
+  checkNotRecruiter,
+  checkCanRequest,
+  async (req, res) => {
+    try {
+      const userEmail = req.user.email;
 
-    // Vérifier que l'utilisateur n'est pas déjà recruteur
-    if (recruiterOrganisationSiren) {
-      return res
-        .status(400)
-        .json({ message: "You are already a recruiter for an organization" });
+      const requestData = {
+        ...req.body,
+        requester: userEmail,
+      };
+
+      const newRequest =
+        await requestOrganisationService.createRequestOrganisation(requestData);
+      res.status(201).json(newRequest);
+    } catch (error) {
+      let status = 400;
+      if (error.message.includes("already exists")) {
+        status = 409;
+      } else if (error.message.includes("not found")) {
+        status = 404;
+      }
+      return res.status(status).json({ message: error.message });
     }
-
-    // Vérifier si l'utilisateur peut faire une demande
-    const canRequest =
-      await requestOrganisationService.canUserRequestOrganisation(userEmail);
-    if (!canRequest) {
-      return res
-        .status(400)
-        .json({ message: "You already have a pending organization request" });
-    }
-
-    // Ajouter l'email de l'utilisateur aux données de la demande
-    const requestData = {
-      ...req.body,
-      requester: userEmail,
-    };
-
-    const newRequest =
-      await requestOrganisationService.createRequestOrganisation(requestData);
-    res.status(201).json(newRequest);
-  } catch (error) {
-    let status = 400;
-    if (error.message.includes("already exists")) {
-      status = 409;
-    } else if (error.message.includes("not found")) {
-      status = 404;
-    }
-    return res.status(status).json({ message: error.message });
-  }
-});
+  },
+);
 
 /**
  * @swagger

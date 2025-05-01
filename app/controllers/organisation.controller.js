@@ -2,7 +2,10 @@
 
 import { Router } from "express";
 import { organisationService } from "../services/organisation.service.js";
-
+import {
+  adminAuthMiddleware,
+  authMiddleware,
+} from "../middlewares/auth.middleware.js";
 const router = Router();
 
 /**
@@ -15,7 +18,7 @@ const router = Router();
  *       200:
  *         description: Liste des organisations
  */
-router.get("/", async (req, res) => {
+router.get("/", authMiddleware, async (req, res) => {
   try {
     const organisations = await organisationService.getAllOrganisations();
     res.json(organisations);
@@ -43,7 +46,7 @@ router.get("/", async (req, res) => {
  *       404:
  *         description: Organisation non trouvée
  */
-router.get("/:siren", async (req, res) => {
+router.get("/:siren", authMiddleware, async (req, res) => {
   try {
     const siren = Number(req.params.siren);
     const organisation =
@@ -87,7 +90,7 @@ router.get("/:siren", async (req, res) => {
  *       409:
  *         description: Organisation déjà existante
  */
-router.post("/", async (req, res) => {
+router.post("/", adminAuthMiddleware, async (req, res) => {
   try {
     const newOrganisation = await organisationService.createOrganisation(
       req.body,
@@ -135,7 +138,7 @@ router.post("/", async (req, res) => {
  *       404:
  *         description: Organisation non trouvée
  */
-router.put("/:siren", async (req, res) => {
+router.put("/:siren", adminAuthMiddleware, async (req, res) => {
   try {
     const siren = Number(req.params.siren);
     const updatedOrganisation = await organisationService.updateOrganisation(
@@ -168,7 +171,7 @@ router.put("/:siren", async (req, res) => {
  *       404:
  *         description: Organisation non trouvée
  */
-router.delete("/:siren", async (req, res) => {
+router.delete("/:siren", adminAuthMiddleware, async (req, res) => {
   try {
     const siren = Number(req.params.siren);
     await organisationService.deleteOrganisation(siren);

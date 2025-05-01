@@ -240,6 +240,11 @@ const candidacyService = {
       await this.candidacyExists(email, offerId);
 
       await pool.query(
+        "DELETE FROM attachements WHERE emailUser = ? AND offerId = ?",
+        [email, offerId],
+      );
+
+      await pool.query(
         "DELETE FROM candidacies WHERE email = ? AND offerId = ?",
         [email, offerId],
       );

@@ -6,6 +6,10 @@ import {
   authMiddleware,
   adminAuthMiddleware,
 } from "../middlewares/auth.middleware.js";
+import {
+  checkNotRecruiter,
+  checkCanRequestRecruiter,
+} from "../middlewares/granular/request_recruiter.middleware.js";
 
 const router = Router();
 
@@ -128,43 +132,34 @@ router.get("/can-request", authMiddleware, async (req, res) => {
  *       409:
  *         description: Une demande pour cet utilisateur et cette organisation existe déjà
  */
-router.post("/", authMiddleware, async (req, res) => {
-  try {
-    const userEmail = req.user.email;
-    const recruiterOrganisationSiren = req.user.recruiterOrganisationSiren;
+router.post(
+  "/",
+  authMiddleware,
+  checkNotRecruiter,
+  checkCanRequestRecruiter,
+  async (req, res) => {
+    try {
+      const userEmail = req.user.email;
 
-    if (recruiterOrganisationSiren) {
-      return res
-        .status(400)
-        .json({ message: "You are already a recruiter for an organization" });
+      const requestData = {
+        ...req.body,
+        email: userEmail,
+      };
+
+      const newRequest =
+        await requestRecruiterService.createRequestRecruiter(requestData);
+      res.status(201).json(newRequest);
+    } catch (error) {
+      let status = 400;
+      if (error.message.includes("already exists")) {
+        status = 409;
+      } else if (error.message.includes("not found")) {
+        status = 404;
+      }
+      return res.status(status).json({ message: error.message });
     }
-
-    const canRequest =
-      await requestRecruiterService.canUserRequestToBeRecruiter(userEmail);
-    if (!canRequest) {
-      return res
-        .status(400)
-        .json({ message: "You already have a pending recruiter request" });
-    }
-
-    const requestData = {
-      ...req.body,
-      email: userEmail,
-    };
-
-    const newRequest =
-      await requestRecruiterService.createRequestRecruiter(requestData);
-    res.status(201).json(newRequest);
-  } catch (error) {
-    let status = 400;
-    if (error.message.includes("already exists")) {
-      status = 409;
-    } else if (error.message.includes("not found")) {
-      status = 404;
-    }
-    return res.status(status).json({ message: error.message });
-  }
-});
+  },
+);
 
 /**
  * @swagger
