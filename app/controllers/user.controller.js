@@ -324,4 +324,51 @@ router.post("/logout", (req, res) => {
   return res.status(200).json({ message: "Déconnexion réussie" });
 });
 
+/**
+ * @swagger
+ * /user/{email}/promote-admin:
+ *   put:
+ *     summary: Promouvoir un utilisateur au rang d'administrateur (admin seulement)
+ *     tags: [Utilisateurs]
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: email
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Email de l'utilisateur à promouvoir
+ *     responses:
+ *       200:
+ *         description: Utilisateur promu administrateur avec succès
+ *       400:
+ *         description: Données invalides
+ *       401:
+ *         description: Non authentifié
+ *       403:
+ *         description: Non autorisé - Seuls les administrateurs peuvent effectuer cette action
+ *       404:
+ *         description: Utilisateur non trouvé
+ */
+router.put("/:email/promote-admin", adminAuthMiddleware, async (req, res) => {
+  try {
+    const { email } = req.params;
+
+    const updatedUser = await userService.updateUser(email, {
+      isAdmin: true,
+    });
+    await emailService.sendAdminRightValidatedMail({
+      email: email,
+    });
+    res.json({
+      message: "Utilisateur promu administrateur avec succès",
+      user: updatedUser,
+    });
+  } catch (error) {
+    const status = error.message.includes("non trouvé") ? 404 : 400;
+    return res.status(status).json({ message: error.message });
+  }
+});
+
 export { router as userController };

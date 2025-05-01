@@ -16,7 +16,6 @@ import {
   analyticsController,
   attachmentController,
 } from "./controllers/index.js";
-import { authMiddleware } from "./middlewares/auth.middleware.js";
 import analyticsMiddleware from "./middlewares/analytics.middleware.js";
 import { logger } from "./utils/logger.js";
 
@@ -79,11 +78,6 @@ app.use("/candidacy", candidacyController);
 app.use("/request-organisation", requestOrganisationController);
 app.use("/request-recruiter", requestRecruiterController);
 app.use("/attachment", attachmentController);
-
-//TODO : delete
-app.use("/api", authMiddleware, (req, res) => {
-  res.json({ message: "Welcome to the protected API!" });
-});
 
 app.use((req, res) => {
   logger.warn(`Route not found: ${req.method} ${req.originalUrl}`);

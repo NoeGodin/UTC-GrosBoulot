@@ -5,6 +5,7 @@ import { pool } from "../db/db.js";
 import { userService } from "./user.service.js";
 import { organisationService } from "./organisation.service.js";
 import { paginateQuery } from "../utils/pagination.js";
+import { emailService } from "./mail.service.js";
 
 const requestOrganisationService = {
   /**
@@ -159,26 +160,23 @@ const requestOrganisationService = {
 
       if (status === "accepté") {
         const { name, type, headOffice, requester } = requestCheck[0];
-
-        // Vérifier si l'organisation existe déjà (au cas où)
-        const [orgCheck] = await pool.query(
-          "SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = ?) as exists_value",
-          [siren],
+        await organisationService.organisationExists(siren, true);
+        // Créer l'organisation
+        await pool.query(
+          "INSERT INTO organisations (siren, name, type, headOffice) VALUES (?, ?, ?, ?)",
+          [siren, name, type, headOffice],
         );
-
-        if (!orgCheck[0].exists_value) {
-          // Créer l'organisation
-          await pool.query(
-            "INSERT INTO organisations (siren, name, type, headOffice) VALUES (?, ?, ?, ?)",
-            [siren, name, type, headOffice],
-          );
-        }
 
         // user -> recruteur
         await pool.query(
           "UPDATE users SET recruiterOrganisationSiren = ? WHERE email = ?",
           [siren, requester],
         );
+        await emailService.sendOrganisationValidatedMail({
+          siren: siren,
+          name: name,
+          requester: requester,
+        });
       }
 
       // renvoie le bon statut

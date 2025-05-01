@@ -5,6 +5,7 @@ import { pool } from "../db/db.js";
 import { userService } from "./user.service.js";
 import { organisationService } from "./organisation.service.js";
 import { paginateQuery } from "../utils/pagination.js";
+import { emailService } from "./mail.service.js";
 
 const requestRecruiterService = {
   /**
@@ -151,6 +152,10 @@ const requestRecruiterService = {
           "UPDATE users SET recruiterOrganisationSiren = ? WHERE email = ?",
           [organisationSiren, email],
         );
+        await emailService.sendJoinOrganisationValidatedMail({
+          organisationSiren: organisationSiren,
+          email: email,
+        });
       }
 
       const [updatedRequest] = await pool.query(
