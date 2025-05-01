@@ -158,7 +158,7 @@ Bienvenue dans votre nouvelle organisation !
 };
 
 export const adminRightValidatedTemplate = (userData) => {
-  const { firstName, lastName, email } = userData;
+  const { email } = userData;
   const currentDateTime = new Date().toLocaleString();
 
   const htmlTemplate = `
@@ -181,7 +181,7 @@ export const adminRightValidatedTemplate = (userData) => {
       <h1>Droits Administrateur Accordés</h1>
     </div>
     <div class="content">
-      <p>Bonjour <span class="highlight">${firstName} ${lastName}</span>,</p>
+      <p>Bonjour,</p>
       <p>Vos droits administrateur ont été accordés.</p>
       <p>Email : <span class="highlight">${email}</span></p>
       <p>Date de validation : <span class="highlight">${currentDateTime}</span></p>
@@ -197,7 +197,7 @@ export const adminRightValidatedTemplate = (userData) => {
   const textTemplate = `
 Droits Administrateur Accordés
 
-Bonjour ${firstName} ${lastName},
+Bonjour,
 
 Vos droits administrateur ont été validés.
 

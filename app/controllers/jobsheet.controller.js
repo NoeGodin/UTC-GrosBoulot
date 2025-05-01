@@ -2,8 +2,20 @@
 
 import { Router } from "express";
 import { jobSheetService } from "../services/jobsheet.service.js";
+import { authMiddleware } from "../middlewares/auth.middleware.js";
+import {
+  checkOrganisationAccess,
+  checkJobSheetAccessById,
+  checkJobSheetUpdateAccess,
+} from "../middlewares/granular/jobsheet.middleware.js";
 
 const router = Router();
+
+// Gérer les erreurs de manière cohérente
+const handleErrors = (res, error) => {
+  const status = error.message.includes("not found") ? 404 : 400;
+  return res.status(status).json({ message: error.message });
+};
 
 /**
  * @swagger
@@ -15,9 +27,9 @@ const router = Router();
  *       200:
  *         description: Liste des fiches de poste
  */
-router.get("/", async (req, res) => {
+router.get("/", authMiddleware, async (req, res) => {
   try {
-    const jobSheets = await jobSheetService.getAllJobSheets(req.pool);
+    const jobSheets = await jobSheetService.getAllJobSheets();
     res.json(jobSheets);
   } catch (error) {
     res.status(500).json({ message: "Database error occurred" });
@@ -43,14 +55,13 @@ router.get("/", async (req, res) => {
  *       404:
  *         description: Fiche de poste non trouvée
  */
-router.get("/:id", async (req, res) => {
+router.get("/:id", authMiddleware, async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const jobSheet = await jobSheetService.getJobSheetById(id, req.pool);
+    const jobSheet = await jobSheetService.getJobSheetById(id);
     res.json(jobSheet);
   } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
+    handleErrors(res, error);
   }
 });
 
@@ -58,8 +69,10 @@ router.get("/:id", async (req, res) => {
  * @swagger
  * /jobsheet:
  *   post:
- *     summary: Crée une nouvelle fiche de poste
+ *     summary: Crée une nouvelle fiche de poste (recruteurs de l'organisation ou admin seulement)
  *     tags: [Fiches de poste]
+ *     security:
+ *       - BearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -100,19 +113,19 @@ router.get("/:id", async (req, res) => {
  *         description: Fiche de poste créée avec succès
  *       400:
  *         description: Champs requis manquants ou données invalides
+ *       401:
+ *         description: Non authentifié
+ *       403:
+ *         description: Non autorisé - Vous devez être un recruteur de l'organisation ou un administrateur
  *       404:
  *         description: Organisation non trouvée
  */
-router.post("/", async (req, res) => {
+router.post("/", authMiddleware, checkOrganisationAccess, async (req, res) => {
   try {
-    const newJobSheet = await jobSheetService.createJobSheet(
-      req.body,
-      req.pool,
-    );
+    const newJobSheet = await jobSheetService.createJobSheet(req.body);
     res.status(201).json(newJobSheet);
   } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
+    handleErrors(res, error);
   }
 });
 
@@ -120,8 +133,10 @@ router.post("/", async (req, res) => {
  * @swagger
  * /jobsheet/{id}:
  *   put:
- *     summary: Met à jour une fiche de poste existante
+ *     summary: Met à jour une fiche de poste existante (recruteurs de l'organisation ou admin seulement)
  *     tags: [Fiches de poste]
+ *     security:
+ *       - BearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -168,30 +183,39 @@ router.post("/", async (req, res) => {
  *         description: Fiche de poste mise à jour avec succès
  *       400:
  *         description: Données invalides
+ *       401:
+ *         description: Non authentifié
+ *       403:
+ *         description: Non autorisé - Vous devez être un recruteur de l'organisation ou un administrateur
  *       404:
  *         description: Fiche de poste non trouvée
  */
-router.put("/:id", async (req, res) => {
-  try {
-    const id = Number(req.params.id);
-    const updatedJobSheet = await jobSheetService.updateJobSheet(
-      id,
-      req.body,
-      req.pool,
-    );
-    res.json(updatedJobSheet);
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
-  }
-});
+router.put(
+  "/:id",
+  authMiddleware,
+  checkJobSheetUpdateAccess,
+  async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const updatedJobSheet = await jobSheetService.updateJobSheet(
+        id,
+        req.body,
+      );
+      res.json(updatedJobSheet);
+    } catch (error) {
+      handleErrors(res, error);
+    }
+  },
+);
 
 /**
  * @swagger
  * /jobsheet/{id}:
  *   delete:
- *     summary: Supprime une fiche de poste
+ *     summary: Supprime une fiche de poste (recruteurs de l'organisation ou admin seulement)
  *     tags: [Fiches de poste]
+ *     security:
+ *       - BearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -204,18 +228,26 @@ router.put("/:id", async (req, res) => {
  *         description: Fiche de poste supprimée avec succès
  *       400:
  *         description: Suppression impossible, des offres sont liées à cette fiche
+ *       401:
+ *         description: Non authentifié
+ *       403:
+ *         description: Non autorisé - Vous devez être un recruteur de l'organisation ou un administrateur
  *       404:
  *         description: Fiche de poste non trouvée
  */
-router.delete("/:id", async (req, res) => {
-  try {
-    const id = Number(req.params.id);
-    await jobSheetService.deleteJobSheet(id, req.pool);
-    res.json({ message: "Job sheet deleted successfully" });
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
-  }
-});
+router.delete(
+  "/:id",
+  authMiddleware,
+  checkJobSheetAccessById,
+  async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      await jobSheetService.deleteJobSheet(id);
+      res.json({ message: "Job sheet deleted successfully" });
+    } catch (error) {
+      handleErrors(res, error);
+    }
+  },
+);
 
 export { router as jobSheetController };

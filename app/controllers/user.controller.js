@@ -16,9 +16,27 @@ const router = Router();
  *     tags: [Utilisateurs]
  *     security:
  *       - cookieAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Numéro de page
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Nombre d'éléments par page
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Terme de recherche
  *     responses:
  *       200:
- *         description: Liste des utilisateurs
+ *         description: Liste paginée des utilisateurs
  *       401:
  *         description: Non autorisé
  *       500:
@@ -26,9 +44,14 @@ const router = Router();
  */
 router.get("/", adminAuthMiddleware, async (req, res) => {
   try {
-    const users = await userService.getAllUsers();
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 5;
+    const search = req.query.search || "";
+
+    const users = await userService.getAllUsers(page, limit, search);
     res.json(users);
   } catch (error) {
+    console.error("Erreur dans la route des utilisateurs:", error);
     res.status(500).json({ message: "Erreur de base de données" });
   }
 });
@@ -274,7 +297,22 @@ router.post("/login", async (req, res) => {
 });
 
 /**
- * Route de déconnexion pour effacer le cookie de jeton d'accès
+ * @swagger
+ * /user/logout:
+ *   post:
+ *     summary: Déconnecte l'utilisateur en effaçant le cookie d'authentification
+ *     tags: [Authentification]
+ *     responses:
+ *       200:
+ *         description: Déconnexion réussie
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Déconnexion réussie
  */
 router.post("/logout", (req, res) => {
   res.clearCookie("accessToken", {
@@ -284,6 +322,53 @@ router.post("/logout", (req, res) => {
   });
 
   return res.status(200).json({ message: "Déconnexion réussie" });
+});
+
+/**
+ * @swagger
+ * /user/{email}/promote-admin:
+ *   put:
+ *     summary: Promouvoir un utilisateur au rang d'administrateur (admin seulement)
+ *     tags: [Utilisateurs]
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: email
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Email de l'utilisateur à promouvoir
+ *     responses:
+ *       200:
+ *         description: Utilisateur promu administrateur avec succès
+ *       400:
+ *         description: Données invalides
+ *       401:
+ *         description: Non authentifié
+ *       403:
+ *         description: Non autorisé - Seuls les administrateurs peuvent effectuer cette action
+ *       404:
+ *         description: Utilisateur non trouvé
+ */
+router.put("/:email/promote-admin", adminAuthMiddleware, async (req, res) => {
+  try {
+    const { email } = req.params;
+
+    const updatedUser = await userService.updateUser(email, {
+      isAdmin: true,
+    });
+    await emailService.sendAdminRightValidatedMail({
+      email: email,
+    });
+    res.json({
+      message: "Utilisateur promu administrateur avec succès",
+      user: updatedUser,
+    });
+  } catch (error) {
+    const status = error.message.includes("non trouvé") ? 404 : 400;
+    return res.status(status).json({ message: error.message });
+  }
 });
 
 export { router as userController };

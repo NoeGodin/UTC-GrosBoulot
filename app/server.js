@@ -10,9 +10,12 @@ import {
   userController,
   offerController,
   jobSheetController,
+  candidacyController,
+  requestOrganisationController,
+  requestRecruiterController,
+  analyticsController,
+  attachmentController,
 } from "./controllers/index.js";
-import analyticsController from "./controllers/analytics.controller.js";
-import { authMiddleware } from "./middlewares/auth.middleware.js";
 import analyticsMiddleware from "./middlewares/analytics.middleware.js";
 import { logger } from "./utils/logger.js";
 
@@ -71,11 +74,10 @@ app.use("/offer", offerController);
 app.use("/user", userController);
 app.use("/jobsheet", jobSheetController);
 app.use("/analytics", analyticsController);
-
-//TODO : delete
-app.use("/api", authMiddleware, (req, res) => {
-  res.json({ message: "Welcome to the protected API!" });
-});
+app.use("/candidacy", candidacyController);
+app.use("/request-organisation", requestOrganisationController);
+app.use("/request-recruiter", requestRecruiterController);
+app.use("/attachment", attachmentController);
 
 app.use((req, res) => {
   logger.warn(`Route not found: ${req.method} ${req.originalUrl}`);
