@@ -78,12 +78,7 @@ const jobSheetService = {
         ],
       );
 
-      const [newJob] = await pool.query(
-        "SELECT * FROM job_sheets WHERE id = ?",
-        [insertResult.insertId],
-      );
-
-      return { ...newJob[0] };
+      return await this.getJobSheetById(insertResult.insertId);
     } catch (error) {
       throw error;
     }

@@ -189,7 +189,7 @@ const requestRecruiterService = {
       if (requestCheck.length > 0 && inverseLogic) {
         throw new Error("Recruiter request already exists");
       }
-      return requestCheck[0];
+      return inverseLogic ? null : requestCheck[0];
     } catch (error) {
       throw error;
     }

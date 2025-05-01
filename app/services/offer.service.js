@@ -168,8 +168,7 @@ const offerService = {
         [jobSheetId, state, validityDate, indication, numberOfRequestedPieces],
       );
 
-      const offerId = insertResult.insertId;
-      return this.getOfferById(offerId);
+      return await this.getOfferById(insertResult.insertId);
     } catch (error) {
       throw error;
     }

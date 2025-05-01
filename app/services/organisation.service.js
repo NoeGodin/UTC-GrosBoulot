@@ -41,7 +41,7 @@ const organisationService = {
         [siren, name, type, headOffice],
       );
 
-      return this.getOrganisationBySiren(siren);
+      return await this.getOrganisationBySiren(siren);
     } catch (error) {
       throw error;
     }

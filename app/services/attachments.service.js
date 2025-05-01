@@ -5,6 +5,7 @@ import { pool } from "../db/db.js";
 import fs from "fs/promises";
 import { userService } from "./user.service.js";
 import { offerService } from "./offer.service.js";
+import { candidacyService } from "./candidacy.service.js";
 
 const attachmentService = {
   /**
@@ -58,25 +59,6 @@ const attachmentService = {
   },
 
   /**
-   * Vérifie si une candidature existe entre un utilisateur et une offre
-   * @param {string} email - Email de l'utilisateur
-   * @param {number} offerId - ID de l'offre
-   * @returns {Promise<boolean>} Existe ou non
-   */
-  async candidacyExists(email, offerId) {
-    try {
-      const [result] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM candidacies WHERE email = ? AND offerId = ?) as exists_value",
-        [email, offerId],
-      );
-
-      return result[0].exists_value === 1;
-    } catch (error) {
-      throw error;
-    }
-  },
-
-  /**
    * Récupère une pièce jointe par son ID
    * @param {number} id - ID de la pièce jointe
    * @returns {Promise<Object>} Détails de la pièce jointe
@@ -123,14 +105,7 @@ const attachmentService = {
     try {
       await userService.userExists(emailUser);
       await offerService.offerExists(offerId);
-
-      // candidature existe ?
-      const candidacyExist = await this.candidacyExists(emailUser, offerId);
-      if (!candidacyExist) {
-        throw new Error(
-          "Candidacy not found. You must apply to the offer before adding attachments",
-        );
-      }
+      await candidacyService.candidacyExists(emailUser, offerId);
 
       const filePath = file.path;
 
@@ -139,12 +114,7 @@ const attachmentService = {
         [emailUser, offerId, filePath, file.originalname],
       );
 
-      const [newAttachment] = await pool.query(
-        "SELECT * FROM attachements WHERE id = ?",
-        [result.insertId],
-      );
-
-      return newAttachment[0];
+      return await this.getAttachmentById(result.insertId);
     } catch (error) {
       // supprimer file en cas erreur
       if (file && file.path) {

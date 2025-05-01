@@ -202,12 +202,7 @@ const candidacyService = {
         [email, offerId, candidacyStatus],
       );
 
-      const [newCandidacy] = await pool.query(
-        "SELECT * FROM candidacies WHERE email = ? AND offerId = ?",
-        [email, offerId],
-      );
-
-      return newCandidacy[0];
+      return await this.getCandidacy(email, offerId);
     } catch (error) {
       throw error;
     }

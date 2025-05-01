@@ -204,7 +204,7 @@ const userService = {
       if (userCheck.length > 0 && inverseLogic) {
         throw new Error("User already exists");
       }
-      return userCheck[0];
+      return inverseLogic ? null : userCheck[0];
     } catch (error) {
       throw error;
     }
