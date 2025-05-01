@@ -12,20 +12,7 @@ const userService = {
    */
   async getAllUsers() {
     try {
-      const [results] = await pool.query(
-        `SELECT 
-          email, 
-          firstName, 
-          lastName, 
-          mobile, 
-          isAdmin, 
-          status, 
-          recruiterOrganisationSiren, 
-          createdAt, 
-          updatedAt 
-        FROM users`,
-      );
-      return results;
+      return await pool.query(`SELECT * FROM users`);
     } catch (error) {
       console.error("Erreur de récupération des utilisateurs :", error);
       throw error;
@@ -89,14 +76,7 @@ const userService = {
     }
 
     try {
-      const [existingUserCheck] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM users WHERE email = ?) as exists_value",
-        [userData.email],
-      );
-
-      if (existingUserCheck[0].exists_value) {
-        throw new Error("Un utilisateur avec cet email existe déjà");
-      }
+      await this.userExists(userData.email, true); //user existe pas
 
       const saltRounds = 10;
       const hashedPassword = await bcrypt.hash(userData.password, saltRounds);
@@ -117,22 +97,7 @@ const userService = {
         ],
       );
 
-      const [newUserResult] = await pool.query(
-        `SELECT 
-          email, 
-          firstName, 
-          lastName, 
-          mobile, 
-          isAdmin, 
-          status, 
-          recruiterOrganisationSiren, 
-          createdAt 
-        FROM users 
-        WHERE email = ?`,
-        [userData.email],
-      );
-
-      return newUserResult[0];
+      return await this.getUserByEmail(userData.email);
     } catch (error) {
       console.error("Erreur de création d'utilisateur :", error);
       throw error;
@@ -146,27 +111,7 @@ const userService = {
    */
   async getUserByEmail(email) {
     try {
-      const [userResults] = await pool.query(
-        `SELECT 
-          email, 
-          firstName, 
-          lastName, 
-          mobile, 
-          isAdmin, 
-          status, 
-          recruiterOrganisationSiren, 
-          createdAt, 
-          updatedAt 
-        FROM users 
-        WHERE email = ?`,
-        [email],
-      );
-
-      if (userResults.length === 0) {
-        throw new Error("Utilisateur non trouvé");
-      }
-
-      return userResults[0];
+      return await this.userExists(email);
     } catch (error) {
       console.error("Erreur de récupération de l'utilisateur :", error);
       throw error;
@@ -197,7 +142,6 @@ const userService = {
       `;
 
       await pool.query(updateQuery, queryParams);
-
       return this.getUserByEmail(email);
     } catch (error) {
       console.error("Erreur de mise à jour de l'utilisateur :", error);
@@ -212,15 +156,7 @@ const userService = {
    */
   async deleteUser(email) {
     try {
-      const [checkResult] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM users WHERE email = ?) as exists_value",
-        [email],
-      );
-
-      if (!checkResult[0].exists_value) {
-        throw new Error("Utilisateur non trouvé");
-      }
-
+      await userService.userExists(email);
       await pool.query("DELETE FROM users WHERE email = ?", [email]);
       return true;
     } catch (error) {
@@ -232,20 +168,22 @@ const userService = {
   /**
    * Vérifie si un utilisateur existe
    * @param {string} email - Email de l'utilisateur
+   * @param {boolean} [inverseLogic=false] - Si true, lance une erreur si l'user existe déjà
    * @returns {Promise<user>} - l'utilisateur s'il existe
    * @throws {Error} - Si throwError est true et que l'utilisateur n'existe pas
    */
-  async userExists(email) {
+  async userExists(email, inverseLogic = false) {
     try {
       const [userCheck] = await pool.query(
         "SELECT * FROM users WHERE email = ?",
         [email],
       );
-
-      if (userCheck.length === 0) {
+      if (userCheck.length === 0 && !inverseLogic) {
         throw new Error("User not found");
       }
-
+      if (userCheck.length > 0 && inverseLogic) {
+        throw new Error("User already exists");
+      }
       return userCheck[0];
     } catch (error) {
       throw error;

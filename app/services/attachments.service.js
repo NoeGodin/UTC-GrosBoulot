@@ -4,6 +4,7 @@ import { checkProperties, listToString } from "../utils/helpers.js";
 import { pool } from "../db/db.js";
 import fs from "fs/promises";
 import { userService } from "./user.service.js";
+import { offerService } from "./offer.service.js";
 
 const attachmentService = {
   /**
@@ -14,19 +15,9 @@ const attachmentService = {
    */
   async getAttachmentsByUserAndOffer(email, offerId) {
     try {
-      const userCheck = await userService.userExists(email);
+      await userService.userExists(email);
+      await offerService.offerExists(offerId);
 
-      // offre existe ?
-      const [offerCheck] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM offers WHERE id = ?) as exists_value",
-        [offerId],
-      );
-
-      if (!offerCheck[0].exists_value) {
-        throw new Error("Offer not found");
-      }
-
-      // Récupérer les pièces jointes
       const [attachments] = await pool.query(
         "SELECT * FROM attachements WHERE emailUser = ? AND offerId = ?",
         [email, offerId],
@@ -130,25 +121,8 @@ const attachmentService = {
     }
 
     try {
-      // utilisateur existe ?
-      const [userCheck] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM users WHERE email = ?) as exists_value",
-        [emailUser],
-      );
-
-      if (!userCheck[0].exists_value) {
-        throw new Error("User not found");
-      }
-
-      // offre existe ?
-      const [offerCheck] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM offers WHERE id = ?) as exists_value",
-        [offerId],
-      );
-
-      if (!offerCheck[0].exists_value) {
-        throw new Error("Offer not found");
-      }
+      await userService.userExists(emailUser);
+      await offerService.offerExists(offerId);
 
       // candidature existe ?
       const candidacyExist = await this.candidacyExists(emailUser, offerId);

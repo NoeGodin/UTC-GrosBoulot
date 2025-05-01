@@ -3,6 +3,7 @@
 import { checkProperties, listToString } from "../utils/helpers.js";
 import { pool } from "../db/db.js";
 import { userService } from "./user.service.js";
+import { organisationService } from "./organisation.service.js";
 
 const requestOrganisationService = {
   /**
@@ -76,9 +77,7 @@ const requestOrganisationService = {
   async canUserRequestOrganisation(email) {
     try {
       const userCheck = await userService.userExists(email);
-
-      // user recruteur ?
-      if (userCheck[0].recruiterOrganisationSiren) {
+      if (userCheck.recruiterOrganisationSiren) {
         return false;
       }
 
@@ -87,7 +86,6 @@ const requestOrganisationService = {
         "SELECT EXISTS(SELECT 1 FROM request_organisation WHERE requester = ? AND status = 'en attente') as has_pending",
         [email],
       );
-
       return pendingRequest[0].has_pending !== 1;
     } catch (error) {
       throw error;
@@ -116,16 +114,7 @@ const requestOrganisationService = {
       if (userCheck.recruiterOrganisationSiren) {
         throw new Error("User is already a recruiter for an organization");
       }
-
-      // orga existe ?
-      const [orgCheck] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = ?) as exists_value",
-        [siren],
-      );
-
-      if (orgCheck[0].exists_value) {
-        throw new Error("Organization already exists");
-      }
+      await organisationService.organisationExists(siren);
 
       // deja demande ?
       const [requestCheck] = await pool.query(

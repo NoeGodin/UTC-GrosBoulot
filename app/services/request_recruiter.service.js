@@ -3,6 +3,7 @@
 import { checkProperties, listToString } from "../utils/helpers.js";
 import { pool } from "../db/db.js";
 import { userService } from "./user.service.js";
+import { organisationService } from "./organisation.service.js";
 
 const requestRecruiterService = {
   /**
@@ -78,7 +79,7 @@ const requestRecruiterService = {
    */
   async canUserRequestToBeRecruiter(email) {
     try {
-      const userCheck = userService.userExists(email);
+      const userCheck = await userService.userExists(email);
       if (userCheck.recruiterOrganisationSiren) {
         return false;
       }
@@ -119,40 +120,13 @@ const requestRecruiterService = {
         throw new Error("User is already a recruiter for an organization");
       }
 
-      // organisation existe ?
-      const [orgCheck] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM organisations WHERE siren = ?) as exists_value",
-        [organisationSiren],
-      );
+      await organisationService.organisationExists(organisationSiren);
+      await this.requestExists(email, organisationSiren);
 
-      if (!orgCheck[0].exists_value) {
-        throw new Error("Organization not found");
-      }
-
-      // demande existante ?
-      const [requestCheck] = await pool.query(
-        "SELECT * FROM request_recruiter WHERE email = ? AND organisationSiren = ?",
+      await pool.query(
+        "INSERT INTO request_recruiter (email, organisationSiren, status) VALUES (?, ?, 'en attente')",
         [email, organisationSiren],
       );
-
-      if (requestCheck.length > 0) {
-        // Si la demande existe et est refusée, on peut la mettre à jour
-        if (requestCheck[0].status === "refusé") {
-          await pool.query(
-            "UPDATE request_recruiter SET status = 'en attente', updatedAt = CURRENT_TIMESTAMP WHERE email = ? AND organisationSiren = ?",
-            [email, organisationSiren],
-          );
-        } else {
-          throw new Error(
-            "A request for this user and organization already exists",
-          );
-        }
-      } else {
-        await pool.query(
-          "INSERT INTO request_recruiter (email, organisationSiren, status) VALUES (?, ?, 'en attente')",
-          [email, organisationSiren],
-        );
-      }
 
       const [newRequest] = await pool.query(
         `
@@ -186,18 +160,11 @@ const requestRecruiterService = {
     }
 
     try {
-      const [requestCheck] = await pool.query(
-        "SELECT * FROM request_recruiter WHERE email = ? AND organisationSiren = ?",
-        [email, organisationSiren],
-      );
-
-      if (requestCheck.length === 0) {
-        throw new Error("Recruiter request not found");
-      }
+      const requestCheck = await this.requestExists(email, organisationSiren);
 
       // rien faire si statut meme
-      if (requestCheck[0].status === status) {
-        return requestCheck[0];
+      if (requestCheck.status === status) {
+        return requestCheck;
       }
 
       await pool.query(
@@ -224,6 +191,32 @@ const requestRecruiterService = {
       );
 
       return updatedRequest[0];
+    } catch (error) {
+      throw error;
+    }
+  },
+  /**
+   * Vérifie si un requête recruteur existe
+   * @param {string} email - Email de l'utilisateur
+   * @param {number} organisationSiren - SIREN de l'organisation
+   * @param {boolean} [inverseLogic=false] - Si true, lance une erreur si la requête recruteur existe déjà
+   * @returns {Promise<object>} - requête recruteur s'il existe
+   * @throws {Error} - Si throwError est true et que requête recruteur n'existe pas
+   */
+  async requestExists(email, organisationSiren, inverseLogic = false) {
+    try {
+      const [requestCheck] = await pool.query(
+        "SELECT * FROM request_recruiter WHERE email = ? AND organisationSiren = ?",
+        [email, organisationSiren],
+      );
+
+      if (requestCheck.length === 0 && !inverseLogic) {
+        throw new Error("Recruiter request not found");
+      }
+      if (requestCheck.length > 0 && inverseLogic) {
+        throw new Error("Recruiter request already exists");
+      }
+      return requestCheck[0];
     } catch (error) {
       throw error;
     }

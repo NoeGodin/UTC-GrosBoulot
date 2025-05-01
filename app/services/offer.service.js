@@ -2,6 +2,7 @@
 
 import { checkProperties, listToString } from "../utils/helpers.js";
 import { pool } from "../db/db.js";
+import { jobSheetService } from "./jobsheet.service.js";
 
 const offerService = {
   async getAllOffers(page = 1, limit = 10, search = "") {
@@ -62,20 +63,7 @@ const offerService = {
 
   async getOfferById(id) {
     try {
-      const [result] = await pool.query(
-        `
-        SELECT j.*, o.*
-        FROM offers o
-        LEFT JOIN job_sheets j ON o.jobSheetId = j.id
-        WHERE o.id = ?
-      `,
-        [id],
-      );
-
-      if (result.length === 0) {
-        throw new Error("Offer not found");
-      }
-      return result[0];
+      return await offerService.offerExists(id);
     } catch (error) {
       throw error;
     }
@@ -106,14 +94,7 @@ const offerService = {
     }
 
     try {
-      const [checkResult] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM job_sheets WHERE id = ?) as exists_value",
-        [jobSheetId],
-      );
-
-      if (!checkResult[0].exists_value) {
-        throw new Error("Job sheet not found");
-      }
+      await jobSheetService.jobSheetExists(jobSheetId);
 
       const [insertResult] = await pool.query(
         `INSERT INTO offers (jobSheetId, state, validityDate, indication, numberOfRequestedPieces) 
@@ -122,7 +103,6 @@ const offerService = {
       );
 
       const offerId = insertResult.insertId;
-
       return this.getOfferById(offerId);
     } catch (error) {
       throw error;
@@ -135,24 +115,10 @@ const offerService = {
     }
 
     try {
-      const [checkResult] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM offers WHERE id = ?) as exists_value",
-        [id],
-      );
-
-      if (!checkResult[0].exists_value) {
-        throw new Error("Offer not found");
-      }
+      await this.offerExists(id);
 
       if (updateData.jobSheetId) {
-        const [jobSheetCheck] = await pool.query(
-          "SELECT EXISTS(SELECT 1 FROM job_sheets WHERE id = ?) as exists_value",
-          [updateData.jobSheetId],
-        );
-
-        if (!jobSheetCheck[0].exists_value) {
-          throw new Error("Job sheet not found");
-        }
+        await jobSheetService.jobSheetExists(updateData.jobSheetId);
       }
 
       const updateFields = Object.keys(updateData).map((key) => `${key} = ?`);
@@ -174,17 +140,37 @@ const offerService = {
 
   async deleteOffer(id) {
     try {
-      const [checkResult] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM offers WHERE id = ?) as exists_value",
+      await this.offerExists(id);
+      await pool.query("DELETE FROM offers WHERE id = ?", [id]);
+      return true;
+    } catch (error) {
+      throw error;
+    }
+  },
+
+  /**
+   * Vérifie si une offre existe
+   * @param {number} id - id de l'offre
+   * @returns {Promise<organisation>} - l'offre si elle existe
+   * @throws {Error} - Si l'offre n'existe pas
+   */
+  async offerExists(id) {
+    try {
+      const [offerCheck] = await pool.query(
+        `
+        SELECT j.*, o.*
+        FROM offers o
+        LEFT JOIN job_sheets j ON o.jobSheetId = j.id
+        WHERE o.id = ?
+      `,
         [id],
       );
 
-      if (!checkResult[0].exists_value) {
+      if (offerCheck.length === 0) {
         throw new Error("Offer not found");
       }
 
-      await pool.query("DELETE FROM offers WHERE id = ?", [id]);
-      return true;
+      return offerCheck[0];
     } catch (error) {
       throw error;
     }
