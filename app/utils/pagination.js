@@ -6,9 +6,6 @@ import { pool } from "../db/db.js";
  * @param {string} options.baseQuery - Requête SQL de base (SELECT ... FROM ... JOIN ...)
  * @param {Array} options.searchFields - Champs sur lesquels effectuer la recherche
  * @param {Object} options.params - Paramètres de pagination et recherche
- * @param {number} options.params.page - Numéro de page
- * @param {number} options.params.limit - Nombre d'éléments par page
- * @param {string} options.params.search - Terme de recherche (optionnel)
  * @param {string} options.orderBy - Clause ORDER BY (par défaut: "createdAt DESC")
  * @param {Array} options.baseParams - Paramètres de base pour la requête (optionnel)
  * @returns {Object} Résultat paginé avec les données et les informations de pagination

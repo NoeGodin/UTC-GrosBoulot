@@ -11,7 +11,7 @@ const attachmentService = {
    * Récupère les pièces jointes par utilisateur et offre
    * @param {string} email - Email de l'utilisateur
    * @param {number} offerId - ID de l'offre
-   * @returns {Array} Liste des pièces jointes
+   * @returns {Promise<Array>} Liste des pièces jointes
    */
   async getAttachmentsByUserAndOffer(email, offerId) {
     try {
@@ -33,7 +33,7 @@ const attachmentService = {
    * Vérifie si un recruteur est autorisé à accéder aux pièces jointes d'une offre
    * @param {string} recruiterEmail - Email du recruteur
    * @param {number} offerId - ID de l'offre
-   * @returns {boolean} Autorisation d'accès
+   * @returns {Promise<boolean>} Autorisation d'accès
    */
   async isRecruiterAuthorizedForOffer(recruiterEmail, offerId) {
     try {
@@ -61,7 +61,7 @@ const attachmentService = {
    * Vérifie si une candidature existe entre un utilisateur et une offre
    * @param {string} email - Email de l'utilisateur
    * @param {number} offerId - ID de l'offre
-   * @returns {boolean} Existe ou non
+   * @returns {Promise<boolean>} Existe ou non
    */
   async candidacyExists(email, offerId) {
     try {
@@ -79,7 +79,7 @@ const attachmentService = {
   /**
    * Récupère une pièce jointe par son ID
    * @param {number} id - ID de la pièce jointe
-   * @returns {Object} Détails de la pièce jointe
+   * @returns {Promise<Object>} Détails de la pièce jointe
    */
   async getAttachmentById(id) {
     try {
@@ -102,7 +102,7 @@ const attachmentService = {
    * Crée une nouvelle pièce jointe
    * @param {Object} attachmentData - Données de la pièce jointe
    * @param {Object} file - Fichier téléchargé
-   * @returns {Object} Pièce jointe créée
+   * @returns {Promise<Object>} Pièce jointe créée
    */
   async createAttachment(attachmentData, file) {
     const { emailUser, offerId } = attachmentData;
@@ -161,7 +161,7 @@ const attachmentService = {
   /**
    * Supprime une pièce jointe
    * @param {number} id - ID de la pièce jointe
-   * @returns {boolean} Succès de la suppression
+   * @returns {Promise<boolean>} Succès de la suppression
    */
   async deleteAttachment(id) {
     try {
@@ -188,7 +188,7 @@ const attachmentService = {
    * Vérifie si un utilisateur est propriétaire d'une pièce jointe
    * @param {string} email - Email de l'utilisateur
    * @param {number} attachmentId - ID de la pièce jointe
-   * @returns {boolean} Est propriétaire ou non
+   * @returns {Promise<boolean>} Est propriétaire ou non
    */
   async isAttachmentOwner(email, attachmentId) {
     try {

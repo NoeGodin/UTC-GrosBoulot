@@ -49,14 +49,11 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
 
-    const result = await requestRecruiterService.getAllRequestRecruiters(
-      {
-        page,
-        limit,
-        search,
-      },
-      req.pool,
-    );
+    const result = await requestRecruiterService.getAllRequestRecruiters({
+      page,
+      limit,
+      search,
+    });
 
     res.json(result);
   } catch (error) {
@@ -92,10 +89,7 @@ router.get("/can-request", authMiddleware, async (req, res) => {
   try {
     const userEmail = req.user.email;
     const canRequest =
-      await requestRecruiterService.canUserRequestToBeRecruiter(
-        userEmail,
-        req.pool,
-      );
+      await requestRecruiterService.canUserRequestToBeRecruiter(userEmail);
     res.json({ canRequest });
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 500;
@@ -146,10 +140,7 @@ router.post("/", authMiddleware, async (req, res) => {
     }
 
     const canRequest =
-      await requestRecruiterService.canUserRequestToBeRecruiter(
-        userEmail,
-        req.pool,
-      );
+      await requestRecruiterService.canUserRequestToBeRecruiter(userEmail);
     if (!canRequest) {
       return res
         .status(400)
@@ -161,10 +152,8 @@ router.post("/", authMiddleware, async (req, res) => {
       email: userEmail,
     };
 
-    const newRequest = await requestRecruiterService.createRequestRecruiter(
-      requestData,
-      req.pool,
-    );
+    const newRequest =
+      await requestRecruiterService.createRequestRecruiter(requestData);
     res.status(201).json(newRequest);
   } catch (error) {
     let status = 400;
@@ -240,7 +229,6 @@ router.put(
           email,
           organisationSiren,
           status,
-          req.pool,
         );
 
       res.json(updatedRequest);

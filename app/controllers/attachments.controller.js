@@ -109,7 +109,6 @@ router.get("/offer/:offerId/user/:email", authMiddleware, async (req, res) => {
         await attachmentService.isRecruiterAuthorizedForOffer(
           requestingUserEmail,
           offerId,
-          req.pool,
         );
 
       if (!isAuthorizedRecruiter) {
@@ -123,7 +122,6 @@ router.get("/offer/:offerId/user/:email", authMiddleware, async (req, res) => {
     const attachments = await attachmentService.getAttachmentsByUserAndOffer(
       userEmail,
       offerId,
-      req.pool,
     );
     res.json(attachments);
   } catch (error) {
@@ -163,10 +161,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
     const requestingUserEmail = req.user.email;
     const isAdmin = req.user.isAdmin;
 
-    const attachment = await attachmentService.getAttachmentById(
-      attachmentId,
-      req.pool,
-    );
+    const attachment = await attachmentService.getAttachmentById(attachmentId);
 
     const isOwner = attachment.emailUser === requestingUserEmail;
 
@@ -175,7 +170,6 @@ router.get("/:id", authMiddleware, async (req, res) => {
         await attachmentService.isRecruiterAuthorizedForOffer(
           requestingUserEmail,
           attachment.offerId,
-          req.pool,
         );
 
       if (!isAuthorizedRecruiter) {
@@ -229,10 +223,7 @@ router.get("/download/:id", authMiddleware, async (req, res) => {
     const requestingUserEmail = req.user.email;
     const isAdmin = req.user.isAdmin;
 
-    const attachment = await attachmentService.getAttachmentById(
-      attachmentId,
-      req.pool,
-    );
+    const attachment = await attachmentService.getAttachmentById(attachmentId);
 
     const isOwner = attachment.emailUser === requestingUserEmail;
 
@@ -241,7 +232,6 @@ router.get("/download/:id", authMiddleware, async (req, res) => {
         await attachmentService.isRecruiterAuthorizedForOffer(
           requestingUserEmail,
           attachment.offerId,
-          req.pool,
         );
 
       if (!isAuthorizedRecruiter) {
@@ -307,7 +297,6 @@ router.post("/", authMiddleware, upload.single("file"), async (req, res) => {
     const newAttachment = await attachmentService.createAttachment(
       attachmentData,
       req.file,
-      req.pool,
     );
 
     res.status(201).json(newAttachment);
@@ -354,7 +343,6 @@ router.delete("/:id", authMiddleware, async (req, res) => {
     const isOwner = await attachmentService.isAttachmentOwner(
       userEmail,
       attachmentId,
-      req.pool,
     );
 
     if (!isOwner && !isAdmin) {
@@ -363,7 +351,7 @@ router.delete("/:id", authMiddleware, async (req, res) => {
       });
     }
 
-    await attachmentService.deleteAttachment(attachmentId, req.pool);
+    await attachmentService.deleteAttachment(attachmentId);
     res.json({ message: "Attachment deleted successfully" });
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 500;

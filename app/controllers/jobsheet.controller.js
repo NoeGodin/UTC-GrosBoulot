@@ -17,7 +17,7 @@ const router = Router();
  */
 router.get("/", async (req, res) => {
   try {
-    const jobSheets = await jobSheetService.getAllJobSheets(req.pool);
+    const jobSheets = await jobSheetService.getAllJobSheets();
     res.json(jobSheets);
   } catch (error) {
     res.status(500).json({ message: "Database error occurred" });
@@ -46,7 +46,7 @@ router.get("/", async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const jobSheet = await jobSheetService.getJobSheetById(id, req.pool);
+    const jobSheet = await jobSheetService.getJobSheetById(id);
     res.json(jobSheet);
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;
@@ -105,10 +105,7 @@ router.get("/:id", async (req, res) => {
  */
 router.post("/", async (req, res) => {
   try {
-    const newJobSheet = await jobSheetService.createJobSheet(
-      req.body,
-      req.pool,
-    );
+    const newJobSheet = await jobSheetService.createJobSheet(req.body);
     res.status(201).json(newJobSheet);
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;
@@ -174,11 +171,7 @@ router.post("/", async (req, res) => {
 router.put("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const updatedJobSheet = await jobSheetService.updateJobSheet(
-      id,
-      req.body,
-      req.pool,
-    );
+    const updatedJobSheet = await jobSheetService.updateJobSheet(id, req.body);
     res.json(updatedJobSheet);
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;
@@ -210,7 +203,7 @@ router.put("/:id", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    await jobSheetService.deleteJobSheet(id, req.pool);
+    await jobSheetService.deleteJobSheet(id);
     res.json({ message: "Job sheet deleted successfully" });
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;

@@ -49,14 +49,11 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
 
-    const result = await requestOrganisationService.getAllRequestOrganisations(
-      {
-        page,
-        limit,
-        search,
-      },
-      req.pool,
-    );
+    const result = await requestOrganisationService.getAllRequestOrganisations({
+      page,
+      limit,
+      search,
+    });
 
     res.json(result);
   } catch (error) {
@@ -90,10 +87,7 @@ router.get("/can-request", authMiddleware, async (req, res) => {
   try {
     const userEmail = req.user.email;
     const canRequest =
-      await requestOrganisationService.canUserRequestOrganisation(
-        userEmail,
-        req.pool,
-      );
+      await requestOrganisationService.canUserRequestOrganisation(userEmail);
     res.json({ canRequest });
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 500;
@@ -154,10 +148,7 @@ router.post("/", authMiddleware, async (req, res) => {
 
     // Vérifier si l'utilisateur peut faire une demande
     const canRequest =
-      await requestOrganisationService.canUserRequestOrganisation(
-        userEmail,
-        req.pool,
-      );
+      await requestOrganisationService.canUserRequestOrganisation(userEmail);
     if (!canRequest) {
       return res
         .status(400)
@@ -171,10 +162,7 @@ router.post("/", authMiddleware, async (req, res) => {
     };
 
     const newRequest =
-      await requestOrganisationService.createRequestOrganisation(
-        requestData,
-        req.pool,
-      );
+      await requestOrganisationService.createRequestOrganisation(requestData);
     res.status(201).json(newRequest);
   } catch (error) {
     let status = 400;
@@ -239,7 +227,6 @@ router.put("/:siren/status", adminAuthMiddleware, async (req, res) => {
       await requestOrganisationService.updateRequestOrganisationStatus(
         siren,
         status,
-        req.pool,
       );
     res.json(updatedRequest);
   } catch (error) {

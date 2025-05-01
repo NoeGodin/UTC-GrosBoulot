@@ -27,7 +27,7 @@ const router = Router();
  */
 router.get("/", adminAuthMiddleware, async (req, res) => {
   try {
-    const candidacies = await candidacyService.getAllCandidacies(req.pool);
+    const candidacies = await candidacyService.getAllCandidacies();
     res.json(candidacies);
   } catch (error) {
     res.status(500).json({ message: "Database error occurred" });
@@ -72,10 +72,8 @@ router.get("/user/:email", authMiddleware, async (req, res) => {
       });
     }
 
-    const candidacies = await candidacyService.getCandidaciesByUser(
-      requestedEmail,
-      req.pool,
-    );
+    const candidacies =
+      await candidacyService.getCandidaciesByUser(requestedEmail);
     res.json(candidacies);
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;
@@ -120,7 +118,6 @@ router.get("/offer/:offerId", authMiddleware, async (req, res) => {
         await candidacyService.isOfferFromOrganisation(
           offerId,
           recruiterOrganisationSiren,
-          req.pool,
         );
 
       if (!isAuthorizedRecruiter) {
@@ -131,10 +128,7 @@ router.get("/offer/:offerId", authMiddleware, async (req, res) => {
       }
     }
 
-    const candidacies = await candidacyService.getCandidaciesByOffer(
-      offerId,
-      req.pool,
-    );
+    const candidacies = await candidacyService.getCandidaciesByOffer(offerId);
     res.json(candidacies);
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;
@@ -189,7 +183,6 @@ router.get("/:email/:offerId", authMiddleware, async (req, res) => {
         await candidacyService.isOfferFromOrganisation(
           offerId,
           recruiterOrganisationSiren,
-          req.pool,
         );
 
       if (!isAuthorizedRecruiter) {
@@ -203,7 +196,6 @@ router.get("/:email/:offerId", authMiddleware, async (req, res) => {
     const candidacy = await candidacyService.getCandidacy(
       candidateEmail,
       offerId,
-      req.pool,
     );
     res.json(candidacy);
   } catch (error) {
@@ -254,10 +246,7 @@ router.post("/", authMiddleware, async (req, res) => {
       status: req.body.status || "en attente",
     };
 
-    const newCandidacy = await candidacyService.createCandidacy(
-      candidacyData,
-      req.pool,
-    );
+    const newCandidacy = await candidacyService.createCandidacy(candidacyData);
     res.status(201).json(newCandidacy);
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;
@@ -323,7 +312,6 @@ router.put("/:email/:offerId", authMiddleware, async (req, res) => {
         await candidacyService.isOfferFromOrganisation(
           offerId,
           recruiterOrganisationSiren,
-          req.pool,
         );
 
       if (!isAuthorizedRecruiter) {
@@ -338,7 +326,6 @@ router.put("/:email/:offerId", authMiddleware, async (req, res) => {
       candidateEmail,
       offerId,
       req.body.status,
-      req.pool,
     );
     res.json(updatedCandidacy);
   } catch (error) {
@@ -391,7 +378,6 @@ router.delete("/:email/:offerId", authMiddleware, async (req, res) => {
         await candidacyService.isOfferFromOrganisation(
           offerId,
           recruiterOrganisationSiren,
-          req.pool,
         );
 
       if (!isAuthorizedRecruiter) {
@@ -402,7 +388,7 @@ router.delete("/:email/:offerId", authMiddleware, async (req, res) => {
       }
     }
 
-    await candidacyService.deleteCandidacy(candidateEmail, offerId, req.pool);
+    await candidacyService.deleteCandidacy(candidateEmail, offerId);
     res.json({ message: "Candidature deleted successfully" });
   } catch (error) {
     const status = error.message.includes("not found") ? 404 : 400;

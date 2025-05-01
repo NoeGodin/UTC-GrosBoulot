@@ -45,7 +45,7 @@ const requestOrganisationService = {
   /**
    * Vérifie si un utilisateur peut demander à rejoindre une organisation
    * @param {string} email - Email de l'utilisateur
-   * @returns {boolean} True si l'utilisateur peut faire une demande, sinon false
+   * @returns {Promise<boolean>} True si l'utilisateur peut faire une demande, sinon false
    */
   async canUserRequestOrganisation(email) {
     try {

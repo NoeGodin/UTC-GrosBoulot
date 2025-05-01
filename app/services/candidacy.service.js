@@ -11,7 +11,7 @@ const candidacyService = {
    * Vérifie si une offre appartient à une organisation spécifique
    * @param {number} offerId - ID de l'offre
    * @param {number} organisationSiren - SIREN de l'organisation du recruteur
-   * @returns {boolean} - true si l'offre appartient à l'organisation, false sinon
+   * @returns {Promise<boolean>} - true si l'offre appartient à l'organisation, false sinon
    */
   async isOfferFromOrganisation(offerId, organisationSiren) {
     if (!organisationSiren) {
@@ -82,7 +82,7 @@ const candidacyService = {
    * @param {number} page - Numéro de page (par défaut: 1)
    * @param {number} limit - Nombre d'éléments par page (par défaut: 10)
    * @param {string} search - Terme de recherche (optionnel)
-   * @returns {Object} Résultat paginé des candidatures
+   * @returns {Promise<Object>} Résultat paginé des candidatures
    */
   async getCandidaciesByOffer(offerId, page = 1, limit = 10, search = "") {
     try {
@@ -254,7 +254,7 @@ const candidacyService = {
    * @param {string} email - email de l'utilisateur
    * @param {number} offerId - id de l'offre
    * @returns {Promise<object>} - la candidature si elle existe
-   * @throws {Error} - Si la candidature n'existe pas
+   * @throws {Promise<Error>} - Si la candidature n'existe pas
    */
   async candidacyExists(email, offerId) {
     try {
