@@ -2,6 +2,7 @@
 
 import { Router } from "express";
 import { offerService } from "../services/offer.service.js";
+import { authMiddleware } from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
@@ -15,7 +16,7 @@ const router = Router();
  *       200:
  *         description: Liste des offres
  */
-router.get("/", async (req, res) => {
+router.get("/", authMiddleware, async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5;
@@ -34,6 +35,83 @@ router.get("/", async (req, res) => {
   } catch (error) {
     console.error("Error fetching offers:", error);
     res.status(500).json({ message: "Database error occurred" });
+  }
+});
+
+/**
+ * @swagger
+ * /offer/organisation/{siren}:
+ *   get:
+ *     summary: Récupère toutes les offres d'une organisation spécifique
+ *     tags: [Offres]
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: siren
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: SIREN de l'organisation
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Numéro de page
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Nombre d'éléments par page
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Terme de recherche (recherche dans le titre, la localisation et la description)
+ *     responses:
+ *       200:
+ *         description: Liste paginée des offres de l'organisation
+ *       401:
+ *         description: Non autorisé
+ *       404:
+ *         description: Organisation non trouvée
+ *       500:
+ *         description: Erreur serveur
+ */
+router.get("/organisation/:siren", authMiddleware, async (req, res) => {
+  try {
+    const { siren } = req.params;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 5;
+    const search = req.query.search || "";
+
+    const isAdmin = req.user.isAdmin;
+    const recruiterOrganisationSiren = req.user.recruiterOrganisationSiren;
+    const isOwnOrganisation = recruiterOrganisationSiren === siren;
+
+    const result = await offerService.getOffersByOrganisation(
+      siren,
+      page,
+      limit,
+      search,
+    );
+
+    if (isAdmin || isOwnOrganisation) {
+      //TODO : vue admin / recruteur
+    }
+    //TODO : vue user
+    res.json(result);
+  } catch (error) {
+    if (error.message === "Organisation not found") {
+      return res.status(404).json({ message: error.message });
+    }
+    console.error(
+      "Erreur lors de la récupération des offres par organisation:",
+      error,
+    );
+    res.status(500).json({ message: "Erreur serveur" });
   }
 });
 

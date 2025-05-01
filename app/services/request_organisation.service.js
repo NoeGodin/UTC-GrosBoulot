@@ -4,6 +4,7 @@ import { checkProperties, listToString } from "../utils/helpers.js";
 import { pool } from "../db/db.js";
 import { userService } from "./user.service.js";
 import { organisationService } from "./organisation.service.js";
+import { paginateQuery } from "../utils/pagination.js";
 
 const requestOrganisationService = {
   /**
@@ -16,54 +17,26 @@ const requestOrganisationService = {
    */
   async getAllRequestOrganisations({ page, limit, search }) {
     try {
-      const offset = (page - 1) * limit;
+      const baseQuery = `
+      SELECT ro.*, u.firstName, u.lastName, u.email
+      FROM request_organisation ro
+      JOIN users u ON ro.requester = u.email
+    `;
 
-      let query = `
-        SELECT ro.*, u.firstName, u.lastName, u.email
-        FROM request_organisation ro
-        JOIN users u ON ro.requester = u.email
-      `;
+      const searchFields = [
+        "u.email",
+        "u.firstName",
+        "u.lastName",
+        "ro.name",
+        "ro.siren",
+      ];
 
-      const queryParams = [];
-
-      if (search) {
-        query += `
-          WHERE u.email LIKE ? 
-          OR u.firstName LIKE ? 
-          OR u.lastName LIKE ? 
-          OR ro.name LIKE ?
-          OR ro.siren LIKE ?
-        `;
-        const searchTerm = `%${search}%`;
-        queryParams.push(
-          searchTerm,
-          searchTerm,
-          searchTerm,
-          searchTerm,
-          searchTerm,
-        );
-      }
-
-      const [countResult] = await pool.query(
-        `SELECT COUNT(*) as total FROM (${query}) as countTable`,
-        queryParams,
-      );
-      const total = countResult[0].total;
-
-      query += ` ORDER BY ro.createdAt DESC LIMIT ? OFFSET ?`;
-      queryParams.push(limit, offset);
-
-      const [requests] = await pool.query(query, queryParams);
-
-      return {
-        data: requests,
-        pagination: {
-          total,
-          page,
-          limit,
-          totalPages: Math.ceil(total / limit),
-        },
-      };
+      return await paginateQuery({
+        baseQuery,
+        searchFields,
+        params: { page, limit, search },
+        orderBy: "ro.createdAt DESC",
+      });
     } catch (error) {
       throw error;
     }

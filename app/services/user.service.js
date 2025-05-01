@@ -4,15 +4,35 @@ import { generateToken } from "../utils/auth.js";
 import { pool } from "../db/db.js";
 import { checkProperties, listToString } from "../utils/helpers.js";
 import bcrypt from "bcryptjs";
+import { paginateQuery } from "../utils/pagination.js";
 
 const userService = {
   /**
-   * Récupère tous les utilisateurs
-   * @returns {Promise<Array>} Liste des utilisateurs
+   * Récupère tous les utilisateurs avec pagination et recherche
+   * @param {number} page - Numéro de page
+   * @param {number} limit - Nombre d'éléments par page
+   * @param {string} search - Terme de recherche
+   * @returns {Promise<Object>} Résultat paginé des utilisateurs
    */
-  async getAllUsers() {
+  async getAllUsers(page = 1, limit = 10, search = "") {
     try {
-      return await pool.query(`SELECT * FROM users`);
+      const baseQuery = `
+      SELECT * FROM users
+    `;
+
+      const searchFields = ["email", "firstName", "lastName", "role"];
+
+      const result = await paginateQuery({
+        baseQuery,
+        searchFields,
+        params: { page, limit, search },
+        orderBy: "createdAt DESC",
+      });
+
+      return {
+        users: result.data,
+        pagination: result.pagination,
+      };
     } catch (error) {
       console.error("Erreur de récupération des utilisateurs :", error);
       throw error;

@@ -4,6 +4,7 @@ import { checkProperties, listToString } from "../utils/helpers.js";
 import { pool } from "../db/db.js";
 import { userService } from "./user.service.js";
 import { organisationService } from "./organisation.service.js";
+import { paginateQuery } from "../utils/pagination.js";
 
 const requestRecruiterService = {
   /**
@@ -16,57 +17,29 @@ const requestRecruiterService = {
    */
   async getAllRequestRecruiters({ page, limit, search }) {
     try {
-      const offset = (page - 1) * limit;
+      const baseQuery = `
+      SELECT rr.*, 
+             u.firstName, u.lastName, 
+             o.name as organisationName, o.type as organisationType
+      FROM request_recruiter rr
+      JOIN users u ON rr.email = u.email
+      JOIN organisations o ON rr.organisationSiren = o.siren
+    `;
 
-      let query = `
-        SELECT rr.*, 
-               u.firstName, u.lastName, 
-               o.name as organisationName, o.type as organisationType
-        FROM request_recruiter rr
-        JOIN users u ON rr.email = u.email
-        JOIN organisations o ON rr.organisationSiren = o.siren
-      `;
+      const searchFields = [
+        "u.email",
+        "u.firstName",
+        "u.lastName",
+        "o.name",
+        "o.siren",
+      ];
 
-      const queryParams = [];
-
-      if (search) {
-        query += `
-          WHERE u.email LIKE ? 
-          OR u.firstName LIKE ? 
-          OR u.lastName LIKE ? 
-          OR o.name LIKE ?
-          OR o.siren LIKE ?
-        `;
-        const searchTerm = `%${search}%`;
-        queryParams.push(
-          searchTerm,
-          searchTerm,
-          searchTerm,
-          searchTerm,
-          searchTerm,
-        );
-      }
-
-      const [countResult] = await pool.query(
-        `SELECT COUNT(*) as total FROM (${query}) as countTable`,
-        queryParams,
-      );
-      const total = countResult[0].total;
-
-      query += ` ORDER BY rr.createdAt DESC LIMIT ? OFFSET ?`;
-      queryParams.push(limit, offset);
-
-      const [requests] = await pool.query(query, queryParams);
-
-      return {
-        data: requests,
-        pagination: {
-          total,
-          page,
-          limit,
-          totalPages: Math.ceil(total / limit),
-        },
-      };
+      return await paginateQuery({
+        baseQuery,
+        searchFields,
+        params: { page, limit, search },
+        orderBy: "rr.createdAt DESC",
+      });
     } catch (error) {
       throw error;
     }

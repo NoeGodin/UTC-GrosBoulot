@@ -16,9 +16,27 @@ const router = Router();
  *     tags: [Utilisateurs]
  *     security:
  *       - cookieAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Numéro de page
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *         description: Nombre d'éléments par page
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Terme de recherche
  *     responses:
  *       200:
- *         description: Liste des utilisateurs
+ *         description: Liste paginée des utilisateurs
  *       401:
  *         description: Non autorisé
  *       500:
@@ -26,9 +44,14 @@ const router = Router();
  */
 router.get("/", adminAuthMiddleware, async (req, res) => {
   try {
-    const users = await userService.getAllUsers();
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 5;
+    const search = req.query.search || "";
+
+    const users = await userService.getAllUsers(page, limit, search);
     res.json(users);
   } catch (error) {
+    console.error("Erreur dans la route des utilisateurs:", error);
     res.status(500).json({ message: "Erreur de base de données" });
   }
 });

@@ -4,6 +4,7 @@ import { checkProperties, listToString } from "../utils/helpers.js";
 import { pool } from "../db/db.js";
 import { userService } from "./user.service.js";
 import { offerService } from "./offer.service.js";
+import { paginateQuery } from "../utils/pagination.js";
 
 const candidacyService = {
   /**
@@ -75,22 +76,47 @@ const candidacyService = {
     }
   },
 
-  async getCandidaciesByOffer(offerId) {
+  /**
+   * Récupère toutes les candidatures pour une offre spécifique avec pagination
+   * @param {number} offerId - ID de l'offre
+   * @param {number} page - Numéro de page (par défaut: 1)
+   * @param {number} limit - Nombre d'éléments par page (par défaut: 10)
+   * @param {string} search - Terme de recherche (optionnel)
+   * @returns {Object} Résultat paginé des candidatures
+   */
+  async getCandidaciesByOffer(offerId, page = 1, limit = 10, search = "") {
     try {
       await offerService.offerExists(offerId);
 
-      const [candidacies] = await pool.query(
-        `
-        SELECT c.*, u.firstName, u.lastName, u.mobile
-        FROM candidacies c
-        JOIN users u ON c.email = u.email
-        WHERE c.offerId = ?
-        ORDER BY c.createdAt DESC
-      `,
-        [offerId],
-      );
+      const baseQuery = `
+      SELECT 
+        c.email, 
+        c.offerId, 
+        c.status, 
+        c.createdAt, 
+        c.updatedAt,
+        u.firstName, 
+        u.lastName, 
+        u.mobile
+      FROM candidacies c
+      JOIN users u ON c.email = u.email
+      WHERE c.offerId = ?
+    `;
 
-      return candidacies;
+      const searchFields = ["c.email", "u.firstName", "u.lastName"];
+
+      const result = await paginateQuery({
+        baseQuery,
+        searchFields,
+        params: { page, limit, search },
+        orderBy: "c.createdAt DESC",
+        baseParams: [offerId],
+      });
+
+      return {
+        candidacies: result.data,
+        pagination: result.pagination,
+      };
     } catch (error) {
       throw error;
     }
