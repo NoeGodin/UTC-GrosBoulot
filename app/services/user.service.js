@@ -60,13 +60,13 @@ const userService = {
       }
 
       const token = generateToken(user);
-
-      const { password: removedPassword, ...userWithoutPassword } = user;
-
+      const { password: removedPassword, isAdmin, recruiterOrganisationSiren, ...userWithoutPassword } = user;
       return {
         success: true,
         token,
         user: userWithoutPassword,
+        isAdmin: isAdmin,
+        recruiterOrganisationSiren: recruiterOrganisationSiren,
       };
     } catch (error) {
       console.error("Erreur d'authentification :", error);

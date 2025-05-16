@@ -16,9 +16,9 @@ function getHeaderClass(userType) {
 function getNavLinks(userType) {
     const navLinksMap = {
         'unregistered': [
-            { label: "Connexion", href: "./login" },
-            { label: "Inscription", href: "./register" }
-        ],
+            { label: "Connexion", href: "http://localhost:3000/login" },
+            { label: "Inscription", href: "http://localhost:3000/register" }
+        ],//TODO : change domain to make it work if hosted
         'normal': [
             { label: "Offres", href: "" },
             { label: "Mes Candidatures", href: "" }
