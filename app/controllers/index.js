@@ -9,3 +9,4 @@ export * from "./request_organisation.controller.js";
 export * from "./request_recruiter.controller.js";
 export * from "./analytics.controller.js";
 export * from "./attachments.controller.js";
+export * from "./auth.controller.js";

@@ -15,6 +15,7 @@ import {
   requestRecruiterController,
   analyticsController,
   attachmentController,
+    authController
 } from "./controllers/index.js";
 import analyticsMiddleware from "./middlewares/analytics.middleware.js";
 import { logger } from "./utils/logger.js";
@@ -78,6 +79,7 @@ app.use("/candidacy", candidacyController);
 app.use("/request-organisation", requestOrganisationController);
 app.use("/request-recruiter", requestRecruiterController);
 app.use("/attachment", attachmentController);
+app.use("/auth", authController);
 
 app.use((req, res) => {
   logger.warn(`Route not found: ${req.method} ${req.originalUrl}`);

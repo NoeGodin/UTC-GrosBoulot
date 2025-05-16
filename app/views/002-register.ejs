@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gros Boulot - Inscription</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+
+<body>
+    <%- include('header', { userType: 'unregistered' }) %>
+
+    <main class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <h2 class="mb-4 text-center">Inscription</h2>
+
+                <% if (locals.error) { %>
+                <div class="alert alert-danger" role="alert">
+                    <%= error %>
+                </div>
+                <% } %>
+
+                <% if (locals.success) { %>
+                <div class="alert alert-success" role="alert">
+                    <%= success %>
+                </div>
+                <% } %>
+
+                <form action="/user" method="POST" id="registerForm">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="firstName" class="form-label">Prénom</label>
+                            <input type="text" class="form-control" id="firstName" name="firstName" required placeholder="Noé">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="lastName" class="form-label">Nom de famille</label>
+                            <input type="text" class="form-control" id="lastName" name="lastName" required placeholder="Goulin">
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Mail</label>
+                            <input type="email" class="form-control" id="email" name="email" required placeholder="noe.goulin@gmail.com">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="mobile" class="form-label">Téléphone</label>
+                            <input type="tel" class="form-control" id="mobile" name="mobile" required placeholder="+33 7 00 00 00 00">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="address" class="form-label">Adresse postale</label>
+                        <input type="text" class="form-control" id="address" name="address" placeholder="47 rue de la Boétie Paris 75008">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Mot de passe</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+
+                        <div class="password-requirements mt-2 small">
+                            <ul class="list-unstyled">
+                                <li><i class="bi bi-check-circle"></i> Longueur d'au moins 12 caractères</li>
+                                <li><i class="bi bi-check-circle"></i> Au moins une majuscule</li>
+                                <li><i class="bi bi-check-circle"></i> Au moins une minuscule</li>
+                                <li><i class="bi bi-check-circle"></i> Au moins un chiffre</li>
+                                <li><i class="bi bi-check-circle"></i> Au moins un caractère spécial</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">S'inscrire</button>
+                        <div class="text-center mt-3">
+                            <small>Déjà un compte ? <a href="/auth/login">Connectez vous en cliquant ici</a></small>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const passwordInput = document.getElementById('password');
+            const requirements = document.querySelectorAll('.password-requirements li');
+
+            // MDP
+            const validations = [
+                { regex: /.{12,}/, index: 0 }, // Au moins 12 caractères
+                { regex: /[A-Z]/, index: 1 },  // Au moins une majuscule
+                { regex: /[a-z]/, index: 2 },  // Au moins une minuscule
+                { regex: /[0-9]/, index: 3 },  // Au moins un chiffre
+                { regex: /[^A-Za-z0-9]/, index: 4 } // Au moins un caractère spécial
+            ];
+
+            passwordInput.addEventListener('input', function() {
+                const password = passwordInput.value;
+
+                validations.forEach(validation => {
+                    const isValid = validation.regex.test(password);
+                    const item = requirements[validation.index];
+
+                    if (isValid) {
+                        item.classList.add('text-success');
+                        item.querySelector('i').classList.remove('bi-x-circle');
+                        item.querySelector('i').classList.add('bi-check-circle');
+                    } else {
+                        item.classList.remove('text-success');
+                        item.querySelector('i').classList.remove('bi-check-circle');
+                        item.querySelector('i').classList.add('bi-x-circle');
+                    }
+                });
+            });
+
+            document.getElementById('registerForm').addEventListener('submit', function(event) {
+                const password = passwordInput.value;
+                const allValid = validations.every(validation => validation.regex.test(password));
+
+                if (!allValid) {
+                    event.preventDefault();
+                    alert('Veuillez respecter toutes les règles de mot de passe');
+                }
+            });
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
