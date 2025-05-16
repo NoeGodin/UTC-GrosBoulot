@@ -30,19 +30,3 @@ export function configureTokenCookie(res, token) {
 
   res.cookie("accessToken", token, cookieOptions);
 }
-
-/**
- * Middleware to extract the access token from cookies
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @param {Function} next - Express next middleware function
- */
-export function extractTokenFromCookie(req, res, next) {
-  const token = req.cookies.accessToken;
-
-  if (token) {
-    req.token = token;
-  }
-
-  next();
-}

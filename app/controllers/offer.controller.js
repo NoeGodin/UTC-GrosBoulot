@@ -33,7 +33,7 @@ router.get("/", authMiddleware, async (req, res) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
-
+    console.log(req.user)//TODO : remove. Way to check role for loading right page
     const result = await offerService.getAllOffers(page, limit, search);
 
     res.render("011-NORMAL-offres", {

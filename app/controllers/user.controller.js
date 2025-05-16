@@ -138,7 +138,12 @@ router.post("/", async (req, res) => {
       lastName: newUser.lastName,
       email: newUser.email,
     });
-    res.status(201).json(newUser);
+    const authResult = await userService.authenticate(newUser.email, req.body.password);
+    if (authResult.success) {
+      configureTokenCookie(res, authResult.token);
+    }
+    res.redirect(301, "/offer"); //offer controller will handle admin / recruiter redirection
+      //TODO : find better redirection process
   } catch (error) {
     const status = error.message.includes("déjà existe") ? 409 : 400;
     return res.status(status).json({ message: error.message });
@@ -242,8 +247,7 @@ router.delete("/:email", adminAuthMiddleware, async (req, res) => {
  *   post:
  *     summary: Authentifier un utilisateur
  *     description: Authentifie un utilisateur avec ses identifiants (email et mot de passe), stocke un jeton JWT dans un cookie en cas de succès.
- *     tags:
- *       - Authentification
+ *     tags: [Utilisateurs]
  *     requestBody:
  *       required: true
  *       content:
@@ -284,10 +288,9 @@ router.post("/login", async (req, res) => {
 
     if (result.success) {
       configureTokenCookie(res, result.token);
-
-      return res.status(200).json({ message: "Connexion réussie" });
+      res.redirect(301, "/offer"); //offer controller will handle admin / recruiter redirection
+      //TODO : find better redirection process
     }
-
     return res
       .status(401)
       .json({ message: result.message || "Identifiants invalides" });
@@ -301,7 +304,7 @@ router.post("/login", async (req, res) => {
  * /user/logout:
  *   post:
  *     summary: Déconnecte l'utilisateur en effaçant le cookie d'authentification
- *     tags: [Authentification]
+ *     tags: [Utilisateurs]
  *     responses:
  *       200:
  *         description: Déconnexion réussie

@@ -101,7 +101,7 @@ const userService = {
       const saltRounds = 10;
       const hashedPassword = await bcrypt.hash(userData.password, saltRounds);
 
-      const [insertResult] = await pool.query(
+      await pool.query(
         `INSERT INTO users 
         (email, password, firstName, lastName, mobile, recruiterOrganisationSiren, isAdmin, status) 
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
