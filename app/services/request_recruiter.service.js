@@ -95,7 +95,14 @@ const requestRecruiterService = {
       }
 
       await organisationService.organisationExists(organisationSiren);
-      await this.requestExists(email, organisationSiren);
+
+      try {
+        await this.requestExists(email, organisationSiren);
+      } catch (error) {
+        if (error.message !== "Recruiter request not found"){
+          throw error;
+        }
+      }
 
       await pool.query(
         "INSERT INTO request_recruiter (email, organisationSiren, status) VALUES (?, ?, 'en attente')",

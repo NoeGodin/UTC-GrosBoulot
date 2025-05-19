@@ -101,6 +101,15 @@ router.get("/can-request", authMiddleware, async (req, res) => {
   }
 });
 
+router.get(
+  "/form",
+  authMiddleware,
+  checkNotRecruiter,
+  checkCanRequestRecruiter,
+  async (req, res) => {
+    res.render("004-NORMAL-devenir_recruteur", {errorMessage:  null});
+});
+
 /**
  * @swagger
  * /request-recruiter:
@@ -156,7 +165,7 @@ router.post(
       } else if (error.message.includes("not found")) {
         status = 404;
       }
-      return res.status(status).json({ message: error.message });
+      res.status(status).render("004-NORMAL-devenir_recruteur", { errorMessage: error.message });
     }
   },
 );
