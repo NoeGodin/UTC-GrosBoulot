@@ -10,6 +10,7 @@ import {
   checkOfferUpdateAccess,
 } from "../middlewares/granular/offer.middleware.js";
 import { jobSheetService } from "../services/jobsheet.service.js";
+import { organisationService } from "../services/organisation.service.js";
 
 const router = Router();
 
@@ -31,6 +32,7 @@ const handleErrors = (res, error) => {
  */
 router.get("/", authMiddleware, async (req, res) => {
   try {
+    const organisationSiren = req.user.recruiterOrganisationSiren;
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
@@ -57,35 +59,44 @@ router.get("/", authMiddleware, async (req, res) => {
 
 /**
  * @swagger
- * /offer:
+ * /offer/form:
  *   get:
- *     summary: Récupère toutes les offres
+ *     summary: Affiche le formulaire de création d'une offre
  *     tags: [Offres]
  *     responses:
  *       200:
- *         description: Liste des offres
+ *         description: Formulaire de création d'offre
+ *       401:
+ *         description: Non authentifié
+ *       403:
+ *         description: Non autorisé - Vous devez être un recruteur
  */
-router.get(
-  "/form",
-  authMiddleware,
-  checkRecruiterAccess,
-  checkJobSheetOrganisationAccess,
-  async (req, res) => {
+router.get("/form", authMiddleware, checkRecruiterAccess, async (req, res) => {
+  try {
     const organisationSiren = req.user.recruiterOrganisationSiren;
+
+    if (!organisationSiren) {
+      return res.status(403).json({
+        message:
+          "Vous devez être associé à une organisation pour créer une offre",
+      });
+    }
+
     const jobSheets =
       await jobSheetService.getJobSheetsByOrganisation(organisationSiren);
-    try {
-      res.render("015-RECRUTEUR-poster_une_offre", {
-        title: "Poster une offre",
-        userType: "recruteur",
-        jobSheets: jobSheets,
-      });
-    } catch (error) {
-      console.error("Error fetching offers:", error);
-      res.status(500).json({ message: "Database error occurred" });
-    }
-  },
-);
+
+    res.render("015-RECRUTEUR-poster_une_offre", {
+      title: "Poster une offre",
+      userType: "recruteur",
+      jobSheets: jobSheets,
+    });
+  } catch (error) {
+    console.error("Error loading offer form:", error);
+    res.status(500).json({
+      message: "Une erreur est survenue lors du chargement du formulaire",
+    });
+  }
+});
 
 /**
  * @swagger
@@ -119,6 +130,11 @@ router.get(
  *         schema:
  *           type: string
  *         description: Terme de recherche (recherche dans le titre, la localisation et la description)
+ *       - in: query
+ *         name: showExpired
+ *         schema:
+ *           type: string
+ *         description: Afficher les offres expirées ('on' pour afficher)
  *     responses:
  *       200:
  *         description: Liste paginée des offres de l'organisation
@@ -144,6 +160,7 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
       page,
       limit,
       search,
+      false,
     );
 
     if (isAdmin || isOwnOrganisation) {
@@ -212,8 +229,8 @@ router.get("/:id", authMiddleware, async (req, res) => {
  *                 type: integer
  *               state:
  *                 type: string
- *                 enum: ["non publiée", "publiée", "expirée"]
- *                 description: Statut de l'offre (valeurs autorisées définies par l'enum offer_state)
+ *                 enum: ["non publiée", "publiée"]
+ *                 description: Statut de l'offre
  *               validityDate:
  *                 type: string
  *                 format: date
@@ -274,7 +291,7 @@ router.post(
  *                 type: integer
  *               state:
  *                 type: string
- *                 enum: ["non publiée", "publiée", "expirée"]
+ *                 enum: ["non publiée", "publiée"]
  *               validityDate:
  *                 type: string
  *                 format: date

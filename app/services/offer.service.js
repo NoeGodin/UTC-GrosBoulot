@@ -60,6 +60,7 @@ const offerService = {
    * @param {number} page - Numéro de page
    * @param {number} limit - Nombre d'éléments par page
    * @param {string} search - Terme de recherche (optionnel)
+   * @param {boolean} showExpired - Inclure les offres expirées (optionnel)
    * @returns {Object} Résultat paginé des offres de l'organisation
    */
   async getOffersByOrganisation(
@@ -67,35 +68,41 @@ const offerService = {
     page = 1,
     limit = 10,
     search = "",
+    showExpired = false,
   ) {
     try {
       await organisationService.organisationExists(organisationSiren);
-      const baseQuery = `
-      SELECT 
-        j.id AS jobSheetId, 
-        j.title, 
-        j.positionStatus,
-        j.manager,
-        j.jobType,
-        j.location, 
-        j.workRhythm,
-        j.salaryRangeMin,
-        j.salaryRangeMax,
-        j.description,
-        o.id AS offerId, 
-        o.state,
-        o.validityDate,
-        o.indication,
-        o.numberOfRequestedPieces,
-        o.createdAt, 
-        o.updatedAt,
-        org.name AS organisationName,
-        org.type AS organisationType
-      FROM offers o 
-      INNER JOIN job_sheets j ON o.jobSheetId = j.id
-      INNER JOIN organisations org ON j.organisationSiren = org.siren
-      WHERE j.organisationSiren = ?
-    `;
+
+      let baseQuery = `
+        SELECT j.id                                                          AS jobSheetId,
+               j.title,
+               j.positionStatus,
+               j.manager,
+               j.jobType,
+               j.location,
+               j.workRhythm,
+               j.salaryRangeMin,
+               j.salaryRangeMax,
+               j.description,
+               o.id                                                          AS offerId,
+               o.state,
+               o.validityDate,
+               o.indication,
+               o.numberOfRequestedPieces,
+               o.createdAt,
+               o.updatedAt,
+               org.name                                                      AS organisationName,
+               org.type                                                      AS organisationType,
+               CASE WHEN o.validityDate < CURDATE() THEN TRUE ELSE FALSE END AS isExpired
+        FROM offers o
+               INNER JOIN job_sheets j ON o.jobSheetId = j.id
+               INNER JOIN organisations org ON j.organisationSiren = org.siren
+        WHERE j.organisationSiren = ?
+      `;
+
+      if (!showExpired) {
+        baseQuery += ` AND o.validityDate >= CURDATE()`;
+      }
 
       const searchFields = [
         "j.title",
@@ -113,14 +120,20 @@ const offerService = {
         baseParams: [organisationSiren],
       });
 
+      const offers = result.data.map((offer) => ({
+        ...offer,
+        isExpired: Boolean(offer.isExpired),
+      }));
+
       return {
-        offers: result.data,
+        offers,
         total: result.pagination.total,
         totalPages: result.pagination.totalPages,
         currentPage: result.pagination.page,
         limit: result.pagination.limit,
         search,
         organisationSiren,
+        showExpired,
       };
     } catch (error) {
       throw error;
