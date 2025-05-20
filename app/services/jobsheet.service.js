@@ -158,6 +158,31 @@ const jobSheetService = {
       throw error;
     }
   },
+
+  /**
+   * Récupère toutes les fiches de poste d'une organisation
+   * @param {number} organisationSiren - SIREN de l'organisation
+   * @returns {Promise<Array>} - Liste des fiches de poste
+   * @throws {Error} - Si une erreur survient
+   */
+  async getJobSheetsByOrganisation(organisationSiren) {
+    try {
+      await organisationService.organisationExists(organisationSiren);
+
+      const [jobSheets] = await pool.query(
+        `SELECT j.*, o.name as organisationName
+       FROM job_sheets j
+       JOIN organisations o ON j.organisationSiren = o.siren
+       WHERE j.organisationSiren = ?
+       ORDER BY j.createdAt DESC`,
+        [organisationSiren],
+      );
+
+      return jobSheets;
+    } catch (error) {
+      throw error;
+    }
+  },
 };
 
 export { jobSheetService };

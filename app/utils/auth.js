@@ -2,12 +2,27 @@
 
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
+import { organisationService } from "../services/organisation.service.js";
 
 dotenv.config();
 
-export const generateToken = (user) => {
+export const generateToken = async (user) => {
+  let siren = null;
+  if (user.recruiterOrganisationSiren) {
+    const res = await organisationService.organisationExists(
+      user.recruiterOrganisationSiren,
+    );
+    if (res) {
+      siren = res.siren;
+    }
+  }
   return jwt.sign(
-    { id: user.id, email: user.email, isAdmin: user.isAdmin , recruiterOrganisationSiren: user.recruiterOrganisationSiren},
+    {
+      id: user.id,
+      email: user.email,
+      isAdmin: user.isAdmin,
+      recruiterOrganisationSiren: siren,
+    },
     process.env.JWT_SECRET,
     {
       expiresIn: "24h",

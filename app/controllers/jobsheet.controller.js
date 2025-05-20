@@ -8,7 +8,6 @@ import {
   checkJobSheetAccessById,
   checkJobSheetUpdateAccess,
 } from "../middlewares/granular/jobsheet.middleware.js";
-
 const router = Router();
 
 // Gérer les erreurs de manière cohérente
@@ -35,6 +34,22 @@ router.get("/", authMiddleware, async (req, res) => {
     res.status(500).json({ message: "Database error occurred" });
   }
 });
+
+router.get(
+  "/form",
+  authMiddleware,
+  checkOrganisationAccess,
+  async (req, res) => {
+    try {
+      res.render("014-RECRUTEUR-ajouter_fiche_de_poste", {
+        title: "Poster une fiche de poste",
+        userType: "recruteur",
+      });
+    } catch (error) {
+      res.status(500).json({ message: "error occurred" });
+    }
+  },
+);
 
 /**
  * @swagger

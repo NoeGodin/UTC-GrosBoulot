@@ -9,6 +9,7 @@ import {
   checkJobSheetOrganisationAccess,
   checkOfferUpdateAccess,
 } from "../middlewares/granular/offer.middleware.js";
+import { jobSheetService } from "../services/jobsheet.service.js";
 
 const router = Router();
 
@@ -36,7 +37,7 @@ router.get("/", authMiddleware, async (req, res) => {
 
     console.log(req.user)
 
-    const result = (req.user.recruiterOrganisationSiren) ? 
+    const result = (req.user.recruiterOrganisationSiren) ?
       await offerService.getOffersByOrganisation(req.user.recruiterOrganisationSiren, page, limit, search):
       await offerService.getAllOffers(page, limit, search);
 
@@ -53,6 +54,38 @@ router.get("/", authMiddleware, async (req, res) => {
     res.status(500).render("error", {code: 500, message: "Database error occurred" });
   }
 });
+
+/**
+ * @swagger
+ * /offer:
+ *   get:
+ *     summary: Récupère toutes les offres
+ *     tags: [Offres]
+ *     responses:
+ *       200:
+ *         description: Liste des offres
+ */
+router.get(
+  "/form",
+  authMiddleware,
+  checkRecruiterAccess,
+  checkJobSheetOrganisationAccess,
+  async (req, res) => {
+    const organisationSiren = req.user.recruiterOrganisationSiren;
+    const jobSheets =
+      await jobSheetService.getJobSheetsByOrganisation(organisationSiren);
+    try {
+      res.render("015-RECRUTEUR-offre", {
+        title: "Poster une offre",
+        userType: "recruteur",
+        jobSheets: jobSheets,
+      });
+    } catch (error) {
+      console.error("Error fetching offers:", error);
+      res.status(500).json({ message: "Database error occurred" });
+    }
+  },
+);
 
 /**
  * @swagger
@@ -153,7 +186,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const offer = await offerService.getOfferById(id);
-    res.render("010-NORMAL-details_offres", {offer: offer});
+    res.json(offer);
   } catch (error) {
     handleErrors(res, error);
   }

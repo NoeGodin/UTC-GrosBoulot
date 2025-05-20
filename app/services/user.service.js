@@ -59,8 +59,13 @@ const userService = {
         return { success: false, message: "Mot de passe incorrect" };
       }
 
-      const token = generateToken(user);
-      const { password: removedPassword, isAdmin, recruiterOrganisationSiren, ...userWithoutPassword } = user;
+      const token = await generateToken(user);
+      const {
+        password: removedPassword,
+        isAdmin,
+        recruiterOrganisationSiren,
+        ...userWithoutPassword
+      } = user;
       return {
         success: true,
         token,

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gros Boulot - <%= title %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <%- include('header', { userType: userType }) %>
+    <main>
+        <h1><%= title %></h1>
+        <div class="container-fluid px-4 mt-4">
+            <div class="main-container">
+                <form action="/offer" method="POST" id="addOfferForm" class="form-container">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="state" class="form-label">État</label>
+                                <select class="form-select" id="state" name="state">
+                                    <option value="non publiée" selected>non publiée</option>
+                                    <option value="publiée">publiée</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="validityDate" class="form-label">Date de validité</label>
+                                <div class="input-group">
+                                    <input type="date" class="form-control" id="validityDate" name="validityDate">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="indication" class="form-label">Indication</label>
+                                <input type="text" class="form-control" id="indication" name="indication"
+                                    placeholder="CV, lettre de motivation, ...">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="numberOfRequestedPieces" class="form-label">Nombre de pièces jointe</label>
+                                <input type="number" class="form-control" id="numberOfRequestedPieces" name="numberOfRequestedPieces" value="4">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-6">
+                            <div class="mb-3">
+                                <label for="jobSheetId" class="form-label">Fiche de poste</label>
+                                <select class="form-select" id="jobSheetId" name="jobSheetId">
+                                    <option value="service de jobsheet" selected>service de jobsheet</option>
+                                    <% if (jobSheets && jobSheets.length > 0) { %>
+                                        <% jobSheets.forEach(jobSheet => { %>
+                                            <option value="<%= jobSheet.id %>"><%= jobSheet.title %> - <%= jobSheet.location %></option>
+                                        <% }); %>
+                                    <% } %>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <button type="button" id="addJobSheetBtn" class="align-self-center btn btn-primary">Ajouter une fiche de poste</button>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12 d-flex justify-content-between align-items-center">
+                            <button type="submit" class="btn btn-success">Créer</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date();
+            const defaultDate = new Date(today);
+            defaultDate.setMonth(today.getMonth() + 1);
+            document.getElementById('validityDate').valueAsDate = defaultDate;
+
+            document.getElementById('addJobSheetBtn').addEventListener('click', function() {
+                window.location.href = '/jobsheet/form';
+            });
+
+            document.getElementById('addOfferForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const jobSheetId = document.getElementById('jobSheetId').value;
+                if (jobSheetId === "service de jobsheet") {
+                    alert('Veuillez sélectionner une fiche de poste');
+                    return;
+                }
+
+                const formData = new FormData(this);
+                const data = {};
+
+                for (const [key, value] of formData.entries()) {
+                    data[key] = value;
+                }
+
+                fetch('/offer', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(data => {
+                            throw new Error(data.message || 'Erreur lors de la création de l\'offre');
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    alert('Offre créée avec succès !');
+                    window.location.href = '/offers';
+                })
+                .catch(error => {
+                    console.error('Erreur:', error);
+                    alert(error.message || 'Une erreur est survenue lors de la création de l\'offre');
+                });
+            });
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

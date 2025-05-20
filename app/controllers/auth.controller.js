@@ -1,24 +1,24 @@
-import express from 'express';
-import {userService} from "../services/user.service.js";
-import {configureTokenCookie} from "../utils/auth.js";
-import {emailService} from "../services/mail.service.js";
+import express from "express";
+import { userService } from "../services/user.service.js";
+import { configureTokenCookie } from "../utils/auth.js";
+import { emailService } from "../services/mail.service.js";
 
 const router = express.Router();
 
-router.get('/register', (req, res) => {
-  res.render('002-register', {
-    title: 'Inscription',
+router.get("/register", (req, res) => {
+  res.render("002-register", {
+    title: "Inscription",
     userType: null,
-    error: req.query.error
+    error: req.query.error,
   });
 });
 
-router.get('/login', (req, res) => {
-  res.render('001-login', {
-    title: 'Connexion',
+router.get("/login", (req, res) => {
+  res.render("001-login", {
+    title: "Connexion",
     userType: null,
     error: req.query.error,
-    success: req.query.success
+    success: req.query.success,
   });
 });
 
@@ -71,7 +71,10 @@ router.post("/", async (req, res) => {
       lastName: newUser.lastName,
       email: newUser.email,
     });
-    const authResult = await userService.authenticate(newUser.email, req.body.password);
+    const authResult = await userService.authenticate(
+      newUser.email,
+      req.body.password,
+    );
     if (authResult.success) {
       configureTokenCookie(res, authResult.token);
     }
@@ -128,14 +131,14 @@ router.post("/login", async (req, res) => {
     const result = await userService.authenticate(email, password);
 
     if (!result.success) {
-      return res.render('001-login', {
-        title: 'Connexion',
+      return res.render("001-login", {
+        title: "Connexion",
         userType: null,
         error: result.message,
-        success: false
+        success: false,
       });
     }
-    
+
     configureTokenCookie(res, result.token);
     loadMainPage(res, result);
   } catch (error) {
@@ -145,15 +148,15 @@ router.post("/login", async (req, res) => {
 });
 
 const loadMainPage = (res, user) => {
-  const {isAdmin, recruiterOrganisationSiren} = user;
-    if (isAdmin) {
-        res.redirect(301, "/user");
-    } else if (recruiterOrganisationSiren) {
-        res.redirect(301, "/offer");
-    } else {
-        res.redirect(301, "/offer");
-    }
-}
+  const { isAdmin, recruiterOrganisationSiren } = user;
+  if (isAdmin) {
+    res.redirect(301, "/offer/form");
+  } else if (recruiterOrganisationSiren) {
+    res.redirect(301, "/offer");
+  } else {
+    res.redirect(301, "/offer");
+  }
+};
 
 /**
  * @swagger

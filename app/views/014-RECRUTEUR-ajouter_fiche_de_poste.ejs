@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gros Boulot - Poster une fiche de poste</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <%- include('header', { userType: userType || 'recruteur' }) %>
+    <main>
+        <h1><%= title %></h1>
+        <div class="container-fluid px-4 mt-4">
+            <div class="main-container">
+                <form action="/jobsheet" method="POST" id="jobSheetForm" class="form-container">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="title" class="form-label">Intitulé</label>
+                                <input type="text" class="form-control" id="title" name="title" placeholder="Développeur">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="status" class="form-label">Statut de poste</label>
+                                <select class="form-select" id="status" name="status">
+                                    <option value="ETAM" selected>ETAM</option>
+                                    <option value="Cadre">Cadre</option>
+                                    <option value="Stagiaire">Stagiaire</option>
+                                    <option value="Alternant">Alternant</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="manager" class="form-label">Manager</label>
+                                <input type="text" class="form-control" id="manager" name="manager" placeholder="Maxime Mougla">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="jobType" class="form-label">Type de job</label>
+                                <select class="form-select" id="jobType" name="jobType">
+                                    <option value="cybersécurité" selected>cybersécurité</option>
+                                    <option value="développement">développement</option>
+                                    <option value="data">data</option>
+                                    <option value="infrastructure">infrastructure</option>
+                                    <option value="marketing">marketing</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <label for="location" class="form-label">Lieu</label>
+                                <input type="text" class="form-control" id="location" name="location" placeholder="47 rue de la Boétie Paris 75008">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="workRhythm" class="form-label">Rythme de travail</label>
+                                <input type="text" class="form-control" id="workRhythm" name="workRhythm" placeholder="35h par semaine">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="salaryRange" class="form-label">Fourchette salariale</label>
+                                <div class="d-flex" style="gap: 10px;">
+                                    <input type="text" class="form-control" id="minSalary" name="minSalary" placeholder="minimum">
+                                    <input type="text" class="form-control" id="maxSalary" name="maxSalary" placeholder="maximum">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Description</label>
+                                <textarea class="form-control" id="description" name="description" rows="4" placeholder="Développer une application mobile sécurisée"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12 d-flex justify-content-between align-items-center">
+                            <button type="submit" class="btn btn-success create-button">Créer</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('jobSheetForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const formData = new FormData(this);
+                const data = {};
+
+                for (const [key, value] of formData.entries()) {
+                    data[key] = value;
+                }
+
+                if (data.minSalary && data.maxSalary) {
+                    data.salary = `${data.minSalary} - ${data.maxSalary}`;
+                    delete data.minSalary;
+                    delete data.maxSalary;
+                }
+
+                fetch('/jobsheet', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(data => {
+                            throw new Error(data.message || 'Erreur lors de la création de la fiche de poste');
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    alert('Fiche de poste créée avec succès !');
+                    window.location.href = '/jobsheets';
+                })
+                .catch(error => {
+                    console.error('Erreur:', error);
+                    alert(error.message || 'Une erreur est survenue lors de la création de la fiche de poste');
+                });
+            });
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
