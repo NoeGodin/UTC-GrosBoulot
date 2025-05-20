@@ -127,10 +127,16 @@ router.post("/login", async (req, res) => {
     const { email, password } = req.body;
     const result = await userService.authenticate(email, password);
 
-
-    if (result.success) {
-      configureTokenCookie(res, result.token);
+    if (!result.success) {
+      return res.render('001-login', {
+        title: 'Connexion',
+        userType: null,
+        error: result.message,
+        success: false
+      });
     }
+    
+    configureTokenCookie(res, result.token);
     loadMainPage(res, result);
     return res
       .status(401)
