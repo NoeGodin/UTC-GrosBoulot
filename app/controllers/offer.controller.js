@@ -75,7 +75,7 @@ router.get(
     const jobSheets =
       await jobSheetService.getJobSheetsByOrganisation(organisationSiren);
     try {
-      res.render("015-RECRUTEUR-offre", {
+      res.render("015-RECRUTEUR-poster_une_offre", {
         title: "Poster une offre",
         userType: "recruteur",
         jobSheets: jobSheets,

@@ -44,6 +44,7 @@ router.get(
       res.render("014-RECRUTEUR-ajouter_fiche_de_poste", {
         title: "Poster une fiche de poste",
         userType: "recruteur",
+        organisation: req.user.recruiterOrganisationSiren,
       });
     } catch (error) {
       res.status(500).json({ message: "error occurred" });

@@ -17,21 +17,34 @@
         <div class="container-fluid px-4 mt-4">
             <div class="main-container">
                 <form action="/jobsheet" method="POST" id="jobSheetForm" class="form-container">
+                    <input type="hidden" id="organisationSiren" name="organisationSiren" value="<%= organisation %>">
+
                     <div class="row mb-4">
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label for="title" class="form-label">Intitulé</label>
-                                <input type="text" class="form-control" id="title" name="title" placeholder="Développeur">
+                                <input type="text" class="form-control" id="title" name="title" placeholder="Développeur" required>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label for="status" class="form-label">Statut de poste</label>
-                                <select class="form-select" id="status" name="status">
+                                <label for="positionStatus" class="form-label">Statut de poste</label>
+                                <select class="form-select" id="positionStatus" name="positionStatus" required>
                                     <option value="ETAM" selected>ETAM</option>
-                                    <option value="Cadre">Cadre</option>
-                                    <option value="Stagiaire">Stagiaire</option>
-                                    <option value="Alternant">Alternant</option>
+                                    <option value="cadre">Cadre</option>
+                                    <option value="stagiaire">Stagiaire</option>
+                                    <option value="alternant">Alternant</option>
+                                    <option value="apprenti">Apprenti</option>
+                                    <option value="ouvrier">Ouvrier</option>
+                                    <option value="intérimaire">Intérimaire</option>
+                                    <option value="freelance">Freelance</option>
+                                    <option value="indépendant">Indépendant</option>
+                                    <option value="auto-entrepreneur">Auto-entrepreneur</option>
+                                    <option value="portage salarial">Portage salarial</option>
+                                    <option value="volontaire">Volontaire</option>
+                                    <option value="bénévole">Bénévole</option>
+                                    <option value="service civique">Service civique</option>
+                                    <option value="autre">Autre</option>
                                 </select>
                             </div>
                         </div>
@@ -41,19 +54,13 @@
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label for="manager" class="form-label">Manager</label>
-                                <input type="text" class="form-control" id="manager" name="manager" placeholder="Maxime Mougla">
+                                <input type="text" class="form-control" id="manager" name="manager" placeholder="Maxime Mougla" required>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label for="jobType" class="form-label">Type de job</label>
-                                <select class="form-select" id="jobType" name="jobType">
-                                    <option value="cybersécurité" selected>cybersécurité</option>
-                                    <option value="développement">développement</option>
-                                    <option value="data">data</option>
-                                    <option value="infrastructure">infrastructure</option>
-                                    <option value="marketing">marketing</option>
-                                </select>
+                                <input type="text" class="form-control" id="jobType" name="jobType" placeholder="CyberSécurité" required>
                             </div>
                         </div>
                     </div>
@@ -62,7 +69,7 @@
                         <div class="col-12">
                             <div class="mb-3">
                                 <label for="location" class="form-label">Lieu</label>
-                                <input type="text" class="form-control" id="location" name="location" placeholder="47 rue de la Boétie Paris 75008">
+                                <input type="text" class="form-control" id="location" name="location" placeholder="47 rue de la Boétie Paris 75008" required>
                             </div>
                         </div>
                     </div>
@@ -71,15 +78,15 @@
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label for="workRhythm" class="form-label">Rythme de travail</label>
-                                <input type="text" class="form-control" id="workRhythm" name="workRhythm" placeholder="35h par semaine">
+                                <input type="text" class="form-control" id="workRhythm" name="workRhythm" placeholder="35h par semaine" required>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label for="salaryRange" class="form-label">Fourchette salariale</label>
                                 <div class="d-flex" style="gap: 10px;">
-                                    <input type="text" class="form-control" id="minSalary" name="minSalary" placeholder="minimum">
-                                    <input type="text" class="form-control" id="maxSalary" name="maxSalary" placeholder="maximum">
+                                    <input type="number" class="form-control" id="salaryRangeMin" name="salaryRangeMin" placeholder="minimum" required>
+                                    <input type="number" class="form-control" id="salaryRangeMax" name="salaryRangeMax" placeholder="maximum" required>
                                 </div>
                             </div>
                         </div>
@@ -89,7 +96,7 @@
                         <div class="col-12">
                             <div class="mb-3">
                                 <label for="description" class="form-label">Description</label>
-                                <textarea class="form-control" id="description" name="description" rows="4" placeholder="Développer une application mobile sécurisée"></textarea>
+                                <textarea class="form-control" id="description" name="description" rows="4" placeholder="Développer une application mobile sécurisée" required></textarea>
                             </div>
                         </div>
                     </div>
@@ -113,13 +120,11 @@
                 const data = {};
 
                 for (const [key, value] of formData.entries()) {
-                    data[key] = value;
-                }
-
-                if (data.minSalary && data.maxSalary) {
-                    data.salary = `${data.minSalary} - ${data.maxSalary}`;
-                    delete data.minSalary;
-                    delete data.maxSalary;
+                    if (key === 'salaryRangeMin' || key === 'salaryRangeMax' || key === 'organisationSiren') {
+                        data[key] = parseInt(value, 10);
+                    } else {
+                        data[key] = value;
+                    }
                 }
 
                 fetch('/jobsheet', {
@@ -139,7 +144,7 @@
                 })
                 .then(data => {
                     alert('Fiche de poste créée avec succès !');
-                    window.location.href = '/jobsheets';
+                    window.location.href = '/offer/form';
                 })
                 .catch(error => {
                     console.error('Erreur:', error);

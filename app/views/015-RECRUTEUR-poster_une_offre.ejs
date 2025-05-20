@@ -21,9 +21,9 @@
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label for="state" class="form-label">État</label>
-                                <select class="form-select" id="state" name="state">
-                                    <option value="non publiée" selected>non publiée</option>
-                                    <option value="publiée">publiée</option>
+                                <select class="form-select" id="state" name="state" required>
+                                    <option value="non publiée" selected>Non publiée</option>
+                                    <option value="publiée">Publiée</option>
                                 </select>
                             </div>
                         </div>
@@ -32,7 +32,7 @@
                             <div class="mb-3">
                                 <label for="validityDate" class="form-label">Date de validité</label>
                                 <div class="input-group">
-                                    <input type="date" class="form-control" id="validityDate" name="validityDate">
+                                    <input type="date" class="form-control" id="validityDate" name="validityDate" required>
                                 </div>
                             </div>
                         </div>
@@ -43,34 +43,37 @@
                             <div class="mb-3">
                                 <label for="indication" class="form-label">Indication</label>
                                 <input type="text" class="form-control" id="indication" name="indication"
-                                    placeholder="CV, lettre de motivation, ...">
+                                    placeholder="CV, lettre de motivation, ..." required>
                             </div>
                         </div>
 
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label for="numberOfRequestedPieces" class="form-label">Nombre de pièces jointe</label>
-                                <input type="number" class="form-control" id="numberOfRequestedPieces" name="numberOfRequestedPieces" value="4">
+                                <label for="numberOfRequestedPieces" class="form-label">Nombre de pièces jointes</label>
+                                <input type="number" class="form-control" id="numberOfRequestedPieces" name="numberOfRequestedPieces"
+                                    value="4" min="0" required>
                             </div>
                         </div>
                     </div>
 
                     <div class="row mb-4">
-                        <div class="col-6">
+                        <div class="col-md-6">
                             <div class="mb-3">
                                 <label for="jobSheetId" class="form-label">Fiche de poste</label>
-                                <select class="form-select" id="jobSheetId" name="jobSheetId">
-                                    <option value="service de jobsheet" selected>service de jobsheet</option>
+                                <select class="form-select" id="jobSheetId" name="jobSheetId" required>
+                                    <option value="" disabled selected>Sélectionnez une fiche de poste</option>
                                     <% if (jobSheets && jobSheets.length > 0) { %>
                                         <% jobSheets.forEach(jobSheet => { %>
                                             <option value="<%= jobSheet.id %>"><%= jobSheet.title %> - <%= jobSheet.location %></option>
                                         <% }); %>
+                                    <% } else { %>
+                                        <option value="" disabled>Aucune fiche de poste disponible</option>
                                     <% } %>
                                 </select>
                             </div>
                         </div>
-                        <div class="col-6">
-                            <button type="button" id="addJobSheetBtn" class="align-self-center btn btn-primary">Ajouter une fiche de poste</button>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <button type="button" id="addJobSheetBtn" class="btn btn-primary mb-3">Ajouter une fiche de poste</button>
                         </div>
                     </div>
 
@@ -86,20 +89,23 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // Définir la date de validité par défaut (aujourd'hui + 1 mois)
             const today = new Date();
             const defaultDate = new Date(today);
             defaultDate.setMonth(today.getMonth() + 1);
             document.getElementById('validityDate').valueAsDate = defaultDate;
 
+            // Gestion du bouton pour ajouter une fiche de poste
             document.getElementById('addJobSheetBtn').addEventListener('click', function() {
                 window.location.href = '/jobsheet/form';
             });
 
+            // Gestion de la soumission du formulaire
             document.getElementById('addOfferForm').addEventListener('submit', function(e) {
                 e.preventDefault();
 
                 const jobSheetId = document.getElementById('jobSheetId').value;
-                if (jobSheetId === "service de jobsheet") {
+                if (!jobSheetId) {
                     alert('Veuillez sélectionner une fiche de poste');
                     return;
                 }
@@ -108,7 +114,18 @@
                 const data = {};
 
                 for (const [key, value] of formData.entries()) {
-                    data[key] = value;
+                    // Conversion des valeurs numériques
+                    if (key === 'jobSheetId' || key === 'numberOfRequestedPieces') {
+                        data[key] = parseInt(value, 10);
+                    } else {
+                        data[key] = value;
+                    }
+                }
+
+                // Format de date ISO pour s'assurer de la compatibilité
+                if (data.validityDate) {
+                    const date = new Date(data.validityDate);
+                    data.validityDate = date.toISOString().split('T')[0];
                 }
 
                 fetch('/offer', {
@@ -128,7 +145,7 @@
                 })
                 .then(data => {
                     alert('Offre créée avec succès !');
-                    window.location.href = '/offers';
+                    window.location.href = '/offer';
                 })
                 .catch(error => {
                     console.error('Erreur:', error);
