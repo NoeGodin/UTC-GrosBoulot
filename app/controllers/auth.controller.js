@@ -138,9 +138,6 @@ router.post("/login", async (req, res) => {
     
     configureTokenCookie(res, result.token);
     loadMainPage(res, result);
-    return res
-      .status(401)
-      .json({ message: result.message || "Identifiants invalides" });
   } catch (error) {
     console.log(error);
     return res.status(500).json({ message: "Erreur serveur" });
@@ -150,9 +147,9 @@ router.post("/login", async (req, res) => {
 const loadMainPage = (res, user) => {
   const {isAdmin, recruiterOrganisationSiren} = user;
     if (isAdmin) {
-        //res.redirect(301, "/user");
+        res.redirect(301, "/user");
     } else if (recruiterOrganisationSiren) {
-        //res.redirect(301, "/offer");
+        res.redirect(301, "/offer");
     } else {
         res.redirect(301, "/offer");
     }

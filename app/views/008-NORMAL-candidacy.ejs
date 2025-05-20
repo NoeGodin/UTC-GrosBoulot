@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>Gros Boulot - Inscription</title>
+   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+   <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+   <%- include('header', { userType: 'normal' }) %>
+      <main>
+         <div class="container mt-4">
+            <h1 class="mb-4">Candidater</h1>
+            <% if (errorMessage) {%>
+               <p class="alert alert-danger mx-4">
+                  <%= errorMessage %>
+               </p>
+            <% }%>
+               <!-- Description du poste -->
+               <div class="mb-4">
+                  <h5 class="mb-2">
+                     <%= offer.title %>
+                  </h5>
+                  <div class="border rounded p-3 bg-light">
+                     <p class="mb-0">
+                        <%= offer.description %>
+                     </p>
+                  </div>
+               </div>
+               <!-- Pièces jointes -->
+               <h5 class="mb-2">Pièces Jointes</h5>
+               <form class="container" action="/request-organisation" method="post" enctype="multipart/form-data">
+                  <div class="grid">
+                     <% { const indications=offer.indication.split(/,\s*/); %>
+                        <div class="row">
+                           <div class="col-4">
+                              <div class="list-group" id="list-tab" role="tablist">
+                                 <% for (let i=0; i < offer.numberOfRequestedPieces; ++i ) { %>
+                                    <a class="list-group-item list-group-item-action <%= i === 0 ? 'active' : '' %>"
+                                       id="list-attachment_<%=i%>-list" data-bs-toggle="list"
+                                       href="#attachment_<%=i%>" role="tab" aria-controls="attachment_<%=i%>">
+                                       <%= indications[i] %>
+                                    </a>
+                                 <% } %>
+                              </div>
+                           </div>
+                           <div class="col-8">
+                              <div class="tab-content" id="nav-tabContent">
+                                 <% for (let i=0; i < offer.numberOfRequestedPieces; ++i ) { %>
+                                    <div class="tab-pane fade <%= i === 0 ? 'show active' : '' %>"
+                                       id="attachment_<%=i%>" role="tabpanel"
+                                       aria-labelledby="list-attachment_<%=i%>-list">
+                                       <input name="attachment_<%=i%>" class="form-control" type="file" required />
+                                    </div>
+                                 <% } %>
+                              </div>
+                           </div>
+                        </div>
+                     <% } %>
+                     <% if (is_draft) { %>
+                     <div class="row mt-3">
+                        <div class="col-sm">
+                           <button type="submit" name="save_data" class="btn btn-secondary submit-button">Enregistrer</button>
+                        </div>
+                     </div>
+                     <% } %>
+                     <div class="row mt-3">
+                        <div class="col-sm">
+                           <button type="submit" name="submit_btn" class="btn btn-primary submit-button">Envoyer</button>
+                        </div>
+                     </div>
+                  </div>
+               </form>
+         </div>
+      </main>
+      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

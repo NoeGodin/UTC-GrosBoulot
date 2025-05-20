@@ -11,7 +11,7 @@ export const checkOfferAccess = async (req, res, next) => {
 
     const recruiterOrganisationSiren = req.user.recruiterOrganisationSiren;
     if (!recruiterOrganisationSiren) {
-      return res.status(403).json({
+      return res.status(403).render("error", {
         message: "Access denied. You must be a recruiter or admin.",
       });
     }
@@ -23,7 +23,7 @@ export const checkOfferAccess = async (req, res, next) => {
       );
 
     if (!isAuthorizedRecruiter) {
-      return res.status(403).json({
+      return res.status(403).render("error", {
         message:
           "Access denied. You must be a recruiter of the organization that posted this offer.",
       });
@@ -31,7 +31,7 @@ export const checkOfferAccess = async (req, res, next) => {
 
     next();
   } catch (error) {
-    return res.status(400).json({ message: error.message });
+    return res.status(400).render("error", { message: error.message });
   }
 };
 
@@ -49,7 +49,7 @@ export const checkCandidacyAccess = async (req, res, next) => {
 
     const recruiterOrganisationSiren = req.user.recruiterOrganisationSiren;
     if (!recruiterOrganisationSiren) {
-      return res.status(403).json({
+      return res.status(403).render("error", {
         message:
           "Access denied. You must be the candidate, a recruiter, or an admin.",
       });
@@ -62,7 +62,7 @@ export const checkCandidacyAccess = async (req, res, next) => {
       );
 
     if (!isAuthorizedRecruiter) {
-      return res.status(403).json({
+      return res.status(403).render("error", {
         message:
           "Access denied. You must be the candidate, a recruiter of the organization, or an admin.",
       });
@@ -70,7 +70,7 @@ export const checkCandidacyAccess = async (req, res, next) => {
 
     next();
   } catch (error) {
-    return res.status(400).json({ message: error.message });
+    return res.status(400).render("error", { message: error.message });
   }
 };
 
@@ -83,13 +83,13 @@ export const checkUserCandidaciesAccess = (req, res, next) => {
     const isAdmin = req.user.isAdmin;
 
     if (userEmail !== requestedEmail && !isAdmin) {
-      return res.status(403).json({
+      return res.status(403).render("error", {
         message: "Access denied. You can only access your own candidacies.",
       });
     }
 
     next();
   } catch (error) {
-    return res.status(400).json({ message: error.message });
+    return res.status(400).render("error", { message: error.message });
   }
 };

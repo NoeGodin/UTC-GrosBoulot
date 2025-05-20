@@ -2,6 +2,7 @@
 
 import { Router } from "express";
 import { candidacyService } from "../services/candidacy.service.js";
+import { offerService } from "../services/offer.service.js";
 import {
   authMiddleware,
   adminAuthMiddleware,
@@ -38,10 +39,27 @@ const handleErrors = (res, error) => {
  */
 router.get("/", adminAuthMiddleware, async (req, res) => {
   try {
-    const candidacies = await candidacyService.getAllCandidacies();
-    res.json(candidacies);
+
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 5;
+    const search = req.query.search || "";
+
+    const result = await candidacyService.getCandidaciesByUserPaginated(
+      req.user.email,
+      page,
+      limit,
+      search
+    );
+
+    res.render("009-NORMAL-mes_candidatures",
+      {
+        candidacies: result.candidacies,
+        currentPage: result.currentPage,
+        totalPages: result.totalPages,
+        search: result.search,
+      });
   } catch (error) {
-    res.status(500).json({ message: "Database error occurred" });
+    res.status(500).render("error", { message: "Database error occurred" });
   }
 });
 
@@ -176,6 +194,24 @@ router.get(
   },
 );
 
+router.get("/form", authMiddleware, async (req, res) => {
+  try {
+    const email = req.user.email;
+    const id = Number(req.query.offerId);
+    const offer = await offerService.getOfferById(id);
+    const candidacy = await candidacyService.getCandidacy(email, id);
+    res.render("008-NORMAL-candidacy", 
+      {
+        offer : offer,
+        is_draft : !candidacy || candidacy.status === "brouillon",
+        errorMessage: null
+      }
+    );
+  } catch (error) {
+    res.render("008-NORMAL-candidacy", {offer : offer, errorMessage: error.message})
+  }
+});
+
 /**
  * @swagger
  * /candidacy:
@@ -220,7 +256,7 @@ router.post("/", authMiddleware, async (req, res) => {
     const newCandidacy = await candidacyService.createCandidacy(candidacyData);
     res.status(201).json(newCandidacy);
   } catch (error) {
-    handleErrors(res, error);
+    res.render("008-NORMAL-candidacy", {offer : offer, errorMessage: error.message})
   }
 });
 

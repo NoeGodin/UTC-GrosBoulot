@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS candidacies (
     email VARCHAR(255) NOT NULL,
     offerId INT NOT NULL,
-    status ENUM('en attente', 'refusé', 'accepté') NOT NULL,
+    status ENUM('brouillon', 'en attente', 'refusé', 'accepté') NOT NULL,
     createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (email) REFERENCES users(email) ON DELETE CASCADE,

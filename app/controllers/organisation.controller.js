@@ -95,10 +95,10 @@ router.post("/", adminAuthMiddleware, async (req, res) => {
     const newOrganisation = await organisationService.createOrganisation(
       req.body,
     );
-    res.status(201).json(newOrganisation);
+    //res.status(201).render("003-NORMAL-ajouter_organisation", {errorMessage : null});
   } catch (error) {
     const status = error.message.includes("already exists") ? 409 : 400;
-    return res.status(status).json({ message: error.message });
+    res.status(status).render("003-NORMAL-ajouter_organisation", {errorMessage : error.message });
   }
 });
 
