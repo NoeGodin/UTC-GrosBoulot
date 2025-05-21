@@ -16,15 +16,15 @@ function getHeaderClass(userType) {
 function getNavLinks(userType) {
     const navLinksMap = {
         'unregistered': [
-            { label: "Connexion", href: "/login" },
-            { label: "Inscription", href: "/register" }
+            { label: "Connexion", href: "/auth/login" },
+            { label: "Inscription", href: "/auth/register" }
         ],
         'normal': [
             { label: "Offres", href: "/offer" },
-            { label: "Mes Candidatures", href: "/candidacy" }
+            { label: "Mes Candidatures", href: "/candidacy/form" }
         ],
         'recruteur': [
-            { label: "Offres", href: "" }
+            { label: "Offres", href: "/offer" }
         ],
         'backoffice': [
             { label: "Utilisateurs", href: "/user" },

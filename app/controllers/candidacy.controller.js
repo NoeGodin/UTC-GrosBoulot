@@ -21,25 +21,8 @@ const handleErrors = (res, error) => {
   return res.status(status).json({ message: error.message });
 };
 
-/**
- * @swagger
- * /candidacy:
- *   get:
- *     summary: Récupère toutes les candidatures (admin seulement)
- *     tags: [Candidatures]
- *     security:
- *       - BearerAuth: []
- *     responses:
- *       200:
- *         description: Liste des candidatures
- *       401:
- *         description: Non authentifié
- *       403:
- *         description: Non autorisé - Droits d'administrateur requis
- */
-router.get("/", adminAuthMiddleware, async (req, res) => {
+router.get("/form", authMiddleware, async (req, res) => {
   try {
-
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
@@ -48,61 +31,38 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
       req.user.email,
       page,
       limit,
-      search
+      search,
     );
 
-    res.render("009-NORMAL-mes_candidatures",
-      {
-        candidacies: result.candidacies,
-        currentPage: result.currentPage,
-        totalPages: result.totalPages,
-        search: result.search,
-      });
+    res.render("009-NORMAL-mes_candidatures", {
+      candidacies: result.candidacies,
+      currentPage: result.currentPage,
+      totalPages: result.totalPages,
+      search: result.search,
+    });
   } catch (error) {
     res.status(500).render("error", { message: "Database error occurred" });
   }
 });
 
-/**
- * @swagger
- * /candidacy/user/{email}:
- *   get:
- *     summary: Récupère toutes les candidatures d'un utilisateur (utilisateur spécifique ou admin seulement)
- *     tags: [Candidatures]
- *     security:
- *       - BearerAuth: []
- *     parameters:
- *       - in: path
- *         name: email
- *         required: true
- *         schema:
- *           type: string
- *         description: Email de l'utilisateur
- *     responses:
- *       200:
- *         description: Liste des candidatures de l'utilisateur
- *       401:
- *         description: Non authentifié
- *       403:
- *         description: Non autorisé - Accès refusé
- *       404:
- *         description: Utilisateur non trouvé
- */
-router.get(
-  "/user/:email",
-  authMiddleware,
-  checkUserCandidaciesAccess,
-  async (req, res) => {
-    try {
-      const requestedEmail = req.params.email;
-      const candidacies =
-        await candidacyService.getCandidaciesByUser(requestedEmail);
-      res.json(candidacies);
-    } catch (error) {
-      handleErrors(res, error);
-    }
-  },
-);
+router.get("/form/:offerId", authMiddleware, async (req, res) => {
+  try {
+    const email = req.user.email;
+    const id = Number(req.params.offerId);
+    const offer = await offerService.getOfferById(id);
+    const candidacy = await candidacyService.getCandidacy(email, id);
+    res.render("008-NORMAL-candidacy", {
+      offer: offer,
+      is_draft: !candidacy || candidacy.status === "brouillon",
+      errorMessage: null,
+    });
+  } catch (error) {
+    res.render("008-NORMAL-candidacy", {
+      offer: offer,
+      errorMessage: error.message,
+    });
+  }
+});
 
 /**
  * @swagger
@@ -143,74 +103,6 @@ router.get(
     }
   },
 );
-
-/**
- * @swagger
- * /candidacy/{email}/{offerId}:
- *   get:
- *     summary: Récupère une candidature spécifique avec ses pièces jointes associées (utilisateur concerné, recruteurs de l'organisation ou admin seulement)
- *     tags: [Candidatures]
- *     security:
- *       - BearerAuth: []
- *     parameters:
- *       - in: path
- *         name: email
- *         required: true
- *         schema:
- *           type: string
- *         description: Email de l'utilisateur
- *       - in: path
- *         name: offerId
- *         required: true
- *         schema:
- *           type: integer
- *         description: ID de l'offre
- *     responses:
- *       200:
- *         description: Détails de la candidature incluant les pièces jointes, les détails de l'offre et de l'utilisateur
- *       401:
- *         description: Non authentifié
- *       403:
- *         description: Non autorisé - Accès refusé
- *       404:
- *         description: Candidature non trouvée
- */
-router.get(
-  "/:email/:offerId",
-  authMiddleware,
-  checkCandidacyAccess,
-  async (req, res) => {
-    try {
-      const candidateEmail = req.params.email;
-      const offerId = Number(req.params.offerId);
-      const candidacy = await candidacyService.getCandidacy(
-        candidateEmail,
-        offerId,
-      );
-      res.json(candidacy);
-    } catch (error) {
-      handleErrors(res, error);
-    }
-  },
-);
-
-router.get("/form", authMiddleware, async (req, res) => {
-  try {
-    const email = req.user.email;
-    const id = Number(req.query.offerId);
-    const offer = await offerService.getOfferById(id);
-    const candidacy = await candidacyService.getCandidacy(email, id);
-    res.render("008-NORMAL-candidacy", 
-      {
-        offer : offer,
-        is_draft : !candidacy || candidacy.status === "brouillon",
-        errorMessage: null
-      }
-    );
-  } catch (error) {
-    res.render("008-NORMAL-candidacy", {offer : offer, errorMessage: error.message})
-  }
-});
 
 /**
  * @swagger
@@ -256,7 +148,10 @@ router.post("/", authMiddleware, async (req, res) => {
     const newCandidacy = await candidacyService.createCandidacy(candidacyData);
     res.status(201).json(newCandidacy);
   } catch (error) {
-    res.render("008-NORMAL-candidacy", {offer : offer, errorMessage: error.message})
+    res.render("008-NORMAL-candidacy", {
+      offer: offer,
+      errorMessage: error.message,
+    });
   }
 });
 
