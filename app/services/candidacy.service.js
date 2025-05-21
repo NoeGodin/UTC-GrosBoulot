@@ -71,7 +71,12 @@ const candidacyService = {
     }
   },
 
-  async getCandidaciesByUserPaginated(email, page = 1, limit = 10, search = "") {
+  async getCandidaciesByUserPaginated(
+    email,
+    page = 1,
+    limit = 10,
+    search = "",
+  ) {
     try {
       await userService.userExists(email);
 
@@ -90,7 +95,7 @@ const candidacyService = {
         searchFields,
         params: { page, limit, search },
         orderBy: "c.createdAt DESC",
-        baseParams: [email]
+        baseParams: [email],
       });
 
       return {
@@ -222,17 +227,18 @@ const candidacyService = {
 
       // candidat existe deja
       const [candidacies_status] = await pool.query(
-        "SELECT status FROM candidacies WHERE email = ? AND offerId = ? "
+        "SELECT status FROM candidacies WHERE email = ? AND offerId = ? ",
         [email, offerId],
       );
-      
+
       if (candidacies_status.length != 0) {
         throw new Error("User has already applied to this offer");
       }
 
-      const candidacy_query = (candidacies_status[0] === "brouillon")?
-        "UPDATE candidacies SET status = ? WHERE email = ? AND offerId = ?"
-        : "INSERT INTO candidacies (status, email, offerId) VALUES (?, ?, ?)";
+      const candidacy_query =
+        candidacies_status[0] === "brouillon"
+          ? "UPDATE candidacies SET status = ? WHERE email = ? AND offerId = ?"
+          : "INSERT INTO candidacies (status, email, offerId) VALUES (?, ?, ?)";
 
       await pool.query(candidacy_query, [candidacyStatus, email, offerId]);
 
@@ -256,9 +262,8 @@ const candidacyService = {
     try {
       const candidacyCheck = await this.candidacyExists(email, offerId);
       if (!candidacyCheck) {
-        throw Error("Candidacy does not exists.")
+        throw Error("Candidacy does not exists.");
       }
-      
 
       await pool.query(
         "UPDATE candidacies SET status = ? WHERE email = ? AND offerId = ?",
@@ -278,7 +283,7 @@ const candidacyService = {
     try {
       const candidacyCheck = await this.candidacyExists(email, offerId);
       if (!candidacyCheck) {
-        throw Error("Candidacy does not exists.")
+        throw Error("Candidacy does not exists.");
       }
 
       await pool.query(

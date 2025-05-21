@@ -3,6 +3,7 @@
 import { Router } from "express";
 import { candidacyService } from "../services/candidacy.service.js";
 import { offerService } from "../services/offer.service.js";
+import { attachmentService } from "../services/attachments.service.js";
 import {
   authMiddleware,
   adminAuthMiddleware,
@@ -12,6 +13,11 @@ import {
   checkCandidacyAccess,
   checkUserCandidaciesAccess,
 } from "../middlewares/granular/candidacy.middleware.js";
+import {
+  configureMultipleUploads,
+  handleUploadError,
+  asyncUpload,
+} from "../utils/file.js";
 
 const router = Router();
 
@@ -51,14 +57,172 @@ router.get("/form/:offerId", authMiddleware, async (req, res) => {
     const id = Number(req.params.offerId);
     const offer = await offerService.getOfferById(id);
     const candidacy = await candidacyService.getCandidacy(email, id);
+    let existingAttachments = [];
+    if (candidacy) {
+      existingAttachments =
+        await attachmentService.getAttachmentsByUserAndOffer(email, id);
+
+      if (existingAttachments.length > 0) {
+        const attachmentMap = {};
+        existingAttachments.forEach((attachment, index) => {
+          attachmentMap[index] = attachment;
+        });
+        existingAttachments = attachmentMap;
+      }
+    }
+
     res.render("008-NORMAL-candidacy", {
       offer: offer,
       is_draft: !candidacy || candidacy.status === "brouillon",
+      existingAttachments: existingAttachments,
       errorMessage: null,
     });
   } catch (error) {
     res.render("008-NORMAL-candidacy", {
+      offer: {},
+      is_draft: true,
+      existingAttachments: {},
+      errorMessage: error.message,
+    });
+  }
+});
+
+/**
+ * Route pour télécharger des pièces jointes pour une candidature
+ */
+router.post("/upload", authMiddleware, async (req, res) => {
+  let candidacy = null;
+
+  try {
+    const email = req.user.email;
+    const offerId = 3;
+    console.log(offerId);
+    const action = req.body.action || "submit";
+    const offer = await offerService.getOfferById(offerId);
+    if (!offer) {
+      throw new Error("Offre non trouvée");
+    }
+
+    const candidacyStatus = action === "save" ? "brouillon" : "en attente";
+    candidacy = await candidacyService.getCandidacy(email, offerId);
+
+    if (!candidacy) {
+      await candidacyService.createCandidacy({
+        email,
+        offerId,
+        status: candidacyStatus,
+      });
+    } else if (candidacy.status !== candidacyStatus) {
+      // Mettre à jour le statut
+      await candidacyService.updateCandidacyStatus(
+        email,
+        offerId,
+        candidacyStatus,
+      );
+    }
+
+    // Configurer le middleware d'upload
+    const uploadMiddleware = configureMultipleUploads(
+      offer.numberOfRequestedPieces,
+    );
+
+    // Traiter l'upload de fichiers
+    try {
+      await asyncUpload(uploadMiddleware)(req, res);
+    } catch (uploadError) {
+      return handleUploadError(uploadError, req, res);
+    }
+
+    // Traiter chaque fichier téléchargé
+    const uploadPromises = [];
+
+    if (req.files) {
+      for (const fieldName in req.files) {
+        const file = req.files[fieldName][0]; // Prendre le premier fichier de chaque champ
+
+        // Créer la pièce jointe
+        const attachmentData = {
+          emailUser: email,
+          offerId: offerId,
+        };
+
+        uploadPromises.push(
+          attachmentService.createAttachment(attachmentData, file),
+        );
+      }
+
+      // Attendre que tous les fichiers soient traités
+      await Promise.all(uploadPromises);
+    }
+
+    // Vérifier si tous les documents requis sont présents pour la soumission
+    if (action === "submit") {
+      const attachments = await attachmentService.getAttachmentsByUserAndOffer(
+        email,
+        offerId,
+      );
+
+      if (attachments.length < offer.numberOfRequestedPieces) {
+        // S'il manque des pièces jointes, rester en brouillon
+        await candidacyService.updateCandidacyStatus(
+          email,
+          offerId,
+          "brouillon",
+        );
+
+        return res.render("008-NORMAL-candidacy", {
+          offer: offer,
+          is_draft: true,
+          existingAttachments: attachments.reduce((map, attachment, index) => {
+            map[index] = attachment;
+            return map;
+          }, {}),
+          errorMessage:
+            "Veuillez fournir toutes les pièces jointes requises avant de soumettre votre candidature.",
+        });
+      }
+    }
+
+    if (action === "save") {
+      res.redirect(`/candidacy/form/${offerId}`);
+    } else {
+      res.redirect("/candidacy/form");
+    }
+  } catch (error) {
+    console.error("Erreur lors du traitement des fichiers:", error);
+
+    // Récupérer l'offre pour réafficher le formulaire
+    let offer = {};
+    try {
+      if (req.body.offerId) {
+        offer = await offerService.getOfferById(Number(req.body.offerId));
+      }
+    } catch (e) {
+      console.error("Erreur lors de la récupération de l'offre:", e);
+    }
+
+    // Récupérer les pièces jointes existantes
+    let existingAttachments = {};
+    try {
+      if (req.user && req.body.offerId) {
+        const attachments =
+          await attachmentService.getAttachmentsByUserAndOffer(
+            req.user.email,
+            Number(req.body.offerId),
+          );
+
+        attachments.forEach((attachment, index) => {
+          existingAttachments[index] = attachment;
+        });
+      }
+    } catch (e) {
+      console.error("Erreur lors de la récupération des pièces jointes:", e);
+    }
+
+    res.render("008-NORMAL-candidacy", {
       offer: offer,
+      is_draft: true,
+      existingAttachments: existingAttachments,
       errorMessage: error.message,
     });
   }
