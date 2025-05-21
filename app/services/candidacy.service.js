@@ -39,38 +39,68 @@ const candidacyService = {
     }
   },
 
-  async getAllCandidacies() {
+  async getAllCandidaciesPaginated(page = 1, limit = 10, search = "") {
     try {
-      const [candidacies] = await pool.query(`
-        SELECT c.*, o.validityDate, o.state as offerState, j.title as jobTitle 
+      const baseQuery = `
+        SELECT c.*, o.validityDate, o.state as offerState, j.title as jobTitle, org.name as organisationName
         FROM candidacies c
         JOIN offers o ON c.offerId = o.id
         JOIN job_sheets j ON o.jobSheetId = j.id
-        ORDER BY c.createdAt DESC
-      `);
-      return candidacies;
+        JOIN organisations org ON j.organisationSiren = org.siren
+      `;
+
+      const searchFields = [];
+
+      const result = await paginateQuery({
+        baseQuery,
+        searchFields,
+        params: { page, limit, search },
+        orderBy: "c.createdAt DESC",
+      });
+
+      return {
+        candidacies: result.data,
+        total: result.pagination.total,
+        totalPages: result.pagination.totalPages,
+        currentPage: result.pagination.page,
+        limit: result.pagination.limit,
+        search,
+      };
     } catch (error) {
       throw error;
     }
   },
 
-  async getCandidaciesByUser(email) {
+  async getCandidaciesByUserPaginated(email, page = 1, limit = 10, search = "") {
     try {
       await userService.userExists(email);
 
-      const [candidacies] = await pool.query(
-        `
+      const baseQuery = `
         SELECT c.*, o.validityDate, o.state as offerState, j.title as jobTitle 
         FROM candidacies c
         JOIN offers o ON c.offerId = o.id
         JOIN job_sheets j ON o.jobSheetId = j.id
         WHERE c.email = ?
-        ORDER BY c.createdAt DESC
-      `,
-        [email],
-      );
+      `;
 
-      return candidacies;
+      const searchFields = [];
+
+      const result = await paginateQuery({
+        baseQuery,
+        searchFields,
+        params: { page, limit, search },
+        orderBy: "c.createdAt DESC",
+        baseParams: [email]
+      });
+
+      return {
+        candidacies: result.data,
+        total: result.pagination.total,
+        totalPages: result.pagination.totalPages,
+        currentPage: result.pagination.page,
+        limit: result.pagination.limit,
+        search,
+      };
     } catch (error) {
       throw error;
     }
@@ -125,6 +155,9 @@ const candidacyService = {
   async getCandidacy(email, offerId) {
     try {
       const candidacy = await this.candidacyExists(email, offerId);
+      if (!candidacy) {
+        return null;
+      }
 
       // pièces jointes associées
       const [attachmentsResult] = await pool.query(
@@ -172,7 +205,7 @@ const candidacyService = {
     }
 
     // Valider le statut
-    const validStatusValues = ["en attente", "refusé", "accepté"];
+    const validStatusValues = ["brouillon", "en attente", "refusé", "accepté"];
     const candidacyStatus = status || "en attente";
     if (!validStatusValues.includes(candidacyStatus)) {
       throw new Error(
@@ -188,28 +221,32 @@ const candidacyService = {
       }
 
       // candidat existe deja
-      const [candidacyCheck] = await pool.query(
-        "SELECT EXISTS(SELECT 1 FROM candidacies WHERE email = ? AND offerId = ?) as exists_value",
+      const [candidacies_status] = await pool.query(
+        "SELECT status FROM candidacies WHERE email = ? AND offerId = ? "
         [email, offerId],
       );
-
-      if (candidacyCheck[0].exists_value) {
+      
+      if (candidacies_status.length != 0) {
         throw new Error("User has already applied to this offer");
       }
 
-      await pool.query(
-        "INSERT INTO candidacies (email, offerId, status) VALUES (?, ?, ?)",
-        [email, offerId, candidacyStatus],
-      );
+      const candidacy_query = (candidacies_status[0] === "brouillon")?
+        "UPDATE candidacies SET status = ? WHERE email = ? AND offerId = ?"
+        : "INSERT INTO candidacies (status, email, offerId) VALUES (?, ?, ?)";
 
-      return await this.getCandidacy(email, offerId);
+      await pool.query(candidacy_query, [candidacyStatus, email, offerId]);
+
+      const candidacy = await this.getCandidacy(email, offerId);
+      if (!candidacy) {
+        throw Error("Candidacy could not be created");
+      }
     } catch (error) {
       throw error;
     }
   },
 
   async updateCandidacyStatus(email, offerId, newStatus) {
-    const validStatusValues = ["en attente", "refusé", "accepté"];
+    const validStatusValues = ["brouillon", "en attente", "refusé", "accepté"];
     if (!validStatusValues.includes(newStatus)) {
       throw new Error(
         `Invalid status value. Must be one of: ${validStatusValues.join(", ")}`,
@@ -217,14 +254,21 @@ const candidacyService = {
     }
 
     try {
-      await this.candidacyExists(email, offerId);
+      const candidacyCheck = await this.candidacyExists(email, offerId);
+      if (!candidacyCheck) {
+        throw Error("Candidacy does not exists.")
+      }
+      
 
       await pool.query(
         "UPDATE candidacies SET status = ? WHERE email = ? AND offerId = ?",
         [newStatus, email, offerId],
       );
 
-      return await this.getCandidacy(email, offerId);
+      const candidacy = await this.getCandidacy(email, offerId);
+      if (!candidacy) {
+        throw Error("Candidacy could not be created");
+      }
     } catch (error) {
       throw error;
     }
@@ -232,7 +276,10 @@ const candidacyService = {
 
   async deleteCandidacy(email, offerId) {
     try {
-      await this.candidacyExists(email, offerId);
+      const candidacyCheck = await this.candidacyExists(email, offerId);
+      if (!candidacyCheck) {
+        throw Error("Candidacy does not exists.")
+      }
 
       await pool.query(
         "DELETE FROM attachements WHERE emailUser = ? AND offerId = ?",
@@ -254,7 +301,7 @@ const candidacyService = {
    * @param {string} email - email de l'utilisateur
    * @param {number} offerId - id de l'offre
    * @returns {Promise<object>} - la candidature si elle existe
-   * @throws {Promise<Error>} - Si la candidature n'existe pas
+   * @throws {Promise<boolean>} - Si la candidature n'existe pas
    */
   async candidacyExists(email, offerId) {
     try {
@@ -264,7 +311,7 @@ const candidacyService = {
       );
 
       if (candidacyCheck.length === 0) {
-        throw new Error("Candidacy not found");
+        return false;
       }
 
       return candidacyCheck[0];

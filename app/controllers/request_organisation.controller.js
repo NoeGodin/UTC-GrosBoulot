@@ -152,6 +152,7 @@ router.post(
         requester: userEmail,
       };
 
+      console.log(req.body)
       const newRequest =
         await requestOrganisationService.createRequestOrganisation(requestData);
       res.status(201).json(newRequest);
@@ -162,9 +163,23 @@ router.post(
       } else if (error.message.includes("not found")) {
         status = 404;
       }
-      return res.status(status).json({ message: error.message });
+      return res.status(status).render({ message: error.message });
     }
   },
+);
+
+router.get(
+  "/form",
+  authMiddleware,
+  checkNotRecruiter,
+  checkCanRequest,
+  async (req, res) => {
+    try {
+      res.render("003-NORMAL-ajouter_organisation", {errorMessage : null});
+    } catch (error) {
+      res.render("003-NORMAL-ajouter_organisation", {errorMessage : error.message});
+    }
+  }
 );
 
 /**

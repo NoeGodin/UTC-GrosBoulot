@@ -6,14 +6,14 @@ export const checkNotRecruiter = (req, res, next) => {
     const recruiterOrganisationSiren = req.user.recruiterOrganisationSiren;
 
     if (recruiterOrganisationSiren) {
-      return res.status(400).json({
+      return res.status(400).render("error", {
         message: "You are already a recruiter for an organization",
       });
     }
 
     next();
   } catch (error) {
-    return res.status(400).json({ message: error.message });
+    return res.status(400).render("error", { message: error.message });
   }
 };
 
@@ -26,14 +26,14 @@ export const checkCanRequestRecruiter = async (req, res, next) => {
       await requestRecruiterService.canUserRequestToBeRecruiter(userEmail);
 
     if (!canRequest) {
-      return res.status(400).json({
+      return res.status(400).render("error", {
         message: "You already have a pending recruiter request",
       });
     }
 
     next();
   } catch (error) {
-    return res.status(error.message.includes("not found") ? 404 : 500).json({
+    return res.render("error", error.message.includes("not found") ? 404 : 500).json({
       message: error.message,
     });
   }

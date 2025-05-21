@@ -105,7 +105,11 @@ const attachmentService = {
     try {
       await userService.userExists(emailUser);
       await offerService.offerExists(offerId);
-      await candidacyService.candidacyExists(emailUser, offerId);
+
+      const candidacyCheck = await candidacyService.candidacyExists(emailUser, offerId);
+      if (!candidacyCheck) {
+        throw Error("Candidacy does not exists.")
+      }
 
       const filePath = file.path;
 

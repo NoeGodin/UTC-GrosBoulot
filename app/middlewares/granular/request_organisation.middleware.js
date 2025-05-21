@@ -26,14 +26,14 @@ export const checkCanRequest = async (req, res, next) => {
       await requestOrganisationService.canUserRequestOrganisation(userEmail);
 
     if (!canRequest) {
-      return res.status(400).json({
+      return res.status(400).render("error", {
         message: "You already have a pending organization request",
       });
     }
 
     next();
   } catch (error) {
-    return res.status(error.message.includes("not found") ? 404 : 500).json({
+    return res.status(error.message.includes("not found") ? 404 : 500).render("error", {
       message: error.message,
     });
   }
