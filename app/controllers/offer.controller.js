@@ -46,7 +46,7 @@ router.get("/", authMiddleware, async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching offers:", error);
-    res.status(500).json({ message: "Database error occurred" });
+    res.status(500).render("error", {code: 500, message: "Database error occurred" });
   }
 });
 
@@ -116,13 +116,13 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
     res.json(result);
   } catch (error) {
     if (error.message === "Organisation not found") {
-      return res.status(404).json({ message: error.message });
+      return res.status(404).render("error", {code:404, message: error.message });
     }
     console.error(
       "Erreur lors de la récupération des offres par organisation:",
       error,
     );
-    res.status(500).json({ message: "Erreur serveur" });
+    res.status(500).render("error", {code:500, message: "Erreur serveur" });
   }
 });
 

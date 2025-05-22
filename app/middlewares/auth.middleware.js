@@ -82,7 +82,7 @@ export function createAuthMiddleware(options = {}) {
     if (result.error) {
       return res
         .status(result.error.status)
-        .json({ error: { msg: result.error.message } });
+        .render("error", { code: result.error.status, message: result.error.message });
     }
 
     // infos to request
