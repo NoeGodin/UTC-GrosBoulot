@@ -7,25 +7,31 @@ import { paginateQuery } from "../utils/pagination.js";
 import { organisationService } from "./organisation.service.js";
 
 const offerService = {
-  async getAllOffers(page = 1, limit = 10, search = "") {
+  async getAllOffers(page = 1, limit = 10, search = "", showExpired = false) {
     try {
-      const baseQuery = `
-        SELECT 
-          j.id AS jobSheetId, 
-          j.title, 
-          j.location, 
-          j.description,
-          j.organisationSiren,
-          o.id AS offerId, 
-          o.jobSheetId AS offerJobSheetId, 
-          o.createdAt, 
-          o.updatedAt,
-          org.name AS organisationName,
-          org.type AS organisationType
-        FROM offers o 
-        LEFT JOIN job_sheets j ON o.jobSheetId = j.id
-        LEFT JOIN organisations org ON j.organisationSiren = org.siren
-      `;
+      let baseQuery = `
+      SELECT 
+        j.id AS jobSheetId, 
+        j.title, 
+        j.location, 
+        j.description,
+        j.organisationSiren,
+        o.id AS offerId, 
+        o.jobSheetId AS offerJobSheetId, 
+        o.createdAt, 
+        o.updatedAt,
+        o.validityDate,
+        org.name AS organisationName,
+        org.type AS organisationType,
+        CASE WHEN o.validityDate < CURDATE() THEN TRUE ELSE FALSE END AS isExpired
+      FROM offers o 
+      LEFT JOIN job_sheets j ON o.jobSheetId = j.id
+      LEFT JOIN organisations org ON j.organisationSiren = org.siren
+    `;
+
+      if (!showExpired) {
+        baseQuery += ` WHERE o.validityDate >= CURDATE()`;
+      }
 
       const searchFields = [
         "j.title",
@@ -41,13 +47,19 @@ const offerService = {
         orderBy: "o.createdAt DESC",
       });
 
+      const offers = result.data.map((offer) => ({
+        ...offer,
+        isExpired: Boolean(offer.isExpired),
+      }));
+
       return {
-        offers: result.data,
+        offers,
         total: result.pagination.total,
         totalPages: result.pagination.totalPages,
         currentPage: result.pagination.page,
         limit: result.pagination.limit,
         search,
+        showExpired,
       };
     } catch (error) {
       throw error;
