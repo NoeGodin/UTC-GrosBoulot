@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gros Boulot - <%= offer.title %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <%- include('header', { userType: userType }) %>
+    <main>
+        <div>
+            <h1>Offres</h1>
+
+            <div class="container card shadow-sm mb-4">
+                <div class="row g-0">
+                    <article class="col-md-3 p-3">
+                        <img src="https://picsum.photos/200/300?random=<%= offer.offerId %>" class="img-fluid rounded" alt="Image de l'offre">
+                        <h5 class="mt-3 mb-1"><%= offer.title %></h5>
+                        <p class="text-muted mb-0"><%= offer.organisationName %></p>
+                        <p class="text-muted small"><%= offer.organisationHeadOffice || offer.location %></p>
+                        <p class="text-muted small">Last updated <%= new Date(offer.updatedAt).toLocaleDateString('fr-FR', {
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        }) %></p>
+                        <a href="/candidacy/form/<%= offer.offerId %>" class="btn btn-primary px-4 my-2">Candidater</a>
+                    </article>
+
+                    <div class="col-md-9 p-3">
+                        <nav>
+                            <ul class="nav nav-tabs mb-3" id="jobTabs" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="description-tab" data-bs-toggle="tab" data-bs-target="#description" type="button" role="tab" aria-controls="description" aria-selected="true">Description</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="salaire-tab" data-bs-toggle="tab" data-bs-target="#salaire" type="button" role="tab" aria-controls="salaire" aria-selected="false">Salaire</button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="contacts-tab" data-bs-toggle="tab" data-bs-target="#contacts" type="button" role="tab" aria-controls="contacts" aria-selected="false">Contacts</button>
+                                </li>
+                            </ul>
+                        </nav>
+
+                        <section class="tab-content" id="jobTabsContent">
+                            <section class="tab-pane fade show active" id="description" role="tabpanel" aria-labelledby="description-tab">
+                                <p class="lh-lg">
+                                    <%= offer.description || "Description de l'offre d'emploi." %>
+                                </p>
+                                <% if (offer.indication && offer.indication.trim() !== '') { %>
+                                    <div class="mt-4">
+                                        <h6 class="fw-bold">Pièces demandées:</h6>
+                                        <p class="text-muted"><%= offer.indication %></p>
+                                    </div>
+                                <% } %>
+                                <% if (offer.numberOfRequestedPieces && offer.numberOfRequestedPieces > 0) { %>
+                                    <div class="mt-3">
+                                        <small class="text-muted">Nombre de pièces: <%= offer.numberOfRequestedPieces %></small>
+                                    </div>
+                                <% } %>
+                                <% if (offer.validityDate) { %>
+                                    <div class="mt-2">
+                                        <small class="text-muted">Offre valide jusqu'au: <%= new Date(offer.validityDate).toLocaleDateString('fr-FR') %></small>
+                                    </div>
+                                <% } %>
+                            </section>
+
+                            <section class="tab-pane fade" id="salaire" role="tabpanel" aria-labelledby="salaire-tab">
+                                <div class="lh-lg">
+                                    <h6 class="fw-bold">Rémunération</h6>
+                                    <% if (offer.salaryRangeMin && offer.salaryRangeMax) { %>
+                                        <p class="text-muted">
+                                            Entre <%= offer.salaryRangeMin.toLocaleString('fr-FR') %>€ et <%= offer.salaryRangeMax.toLocaleString('fr-FR') %>€ annuels
+                                        </p>
+                                    <% } else { %>
+                                        <p class="text-muted">Salaire à négocier</p>
+                                    <% } %>
+
+                                    <% if (offer.workRhythm) { %>
+                                        <h6 class="fw-bold mt-3">Rythme de travail</h6>
+                                        <p class="text-muted"><%= offer.workRhythm %></p>
+                                    <% } %>
+
+                                    <% if (offer.positionStatus) { %>
+                                        <h6 class="fw-bold mt-3">Statut du poste</h6>
+                                        <p class="text-muted"><%= offer.positionStatus %></p>
+                                    <% } %>
+
+                                    <% if (offer.jobType) { %>
+                                        <h6 class="fw-bold mt-3">Type de poste</h6>
+                                        <p class="text-muted"><%= offer.jobType %></p>
+                                    <% } %>
+                                </div>
+                            </section>
+
+                            <section class="tab-pane fade" id="contacts" role="tabpanel" aria-labelledby="contacts-tab">
+                                <div class="lh-lg">
+                                    <h6 class="fw-bold">Informations sur le poste</h6>
+
+                                    <% if (offer.manager) { %>
+                                        <p class="text-muted mb-2">
+                                            <strong>Manager:</strong> <%= offer.manager %>
+                                        </p>
+                                    <% } %>
+
+                                    <% if (offer.location) { %>
+                                        <p class="text-muted mb-2">
+                                            <strong>Localisation:</strong> <%= offer.location %>
+                                        </p>
+                                    <% } %>
+
+                                    <h6 class="fw-bold mt-4">Organisation</h6>
+                                    <p class="text-muted mb-2">
+                                        <strong>Nom:</strong> <%= offer.organisationName %>
+                                    </p>
+                                    <% if (offer.organisationType) { %>
+                                        <p class="text-muted mb-2">
+                                            <strong>Type:</strong> <%= offer.organisationType %>
+                                        </p>
+                                    <% } %>
+                                    <% if (offer.organisationHeadOffice) { %>
+                                        <p class="text-muted mb-2">
+                                            <strong>Siège social:</strong> <%= offer.organisationHeadOffice %>
+                                        </p>
+                                    <% } %>
+                                    <% if (offer.organisationSiren) { %>
+                                        <p class="text-muted mb-2">
+                                            <strong>SIREN:</strong> <%= offer.organisationSiren %>
+                                        </p>
+                                    <% } %>
+                                </div>
+                            </section>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

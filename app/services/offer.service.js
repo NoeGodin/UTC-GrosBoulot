@@ -30,7 +30,7 @@ const offerService = {
     `;
 
       if (!showExpired) {
-        baseQuery += ` WHERE o.validityDate >= CURDATE()`;
+        baseQuery += ` WHERE o.validityDate >= CURDATE() AND o.state = 'publiée'`;
       }
 
       const searchFields = [
@@ -152,9 +152,51 @@ const offerService = {
     }
   },
 
+  /**
+   * Récupère une offre par son ID avec les informations de l'organisation
+   * @param {number} id - id de l'offre
+   * @returns {Promise<Object>} - l'offre avec les informations de l'organisation
+   * @throws {Error} - Si l'offre n'existe pas
+   */
   async getOfferById(id) {
     try {
-      return await offerService.offerExists(id);
+      const [offerResult] = await pool.query(
+        `
+      SELECT 
+        j.id AS jobSheetId, 
+        j.title, 
+        j.positionStatus,
+        j.manager,
+        j.jobType,
+        j.location, 
+        j.workRhythm,
+        j.salaryRangeMin,
+        j.salaryRangeMax,
+        j.description,
+        j.organisationSiren,
+        o.id AS offerId, 
+        o.state,
+        o.validityDate,
+        o.indication,
+        o.numberOfRequestedPieces,
+        o.createdAt, 
+        o.updatedAt,
+        org.name AS organisationName,
+        org.type AS organisationType,
+        org.headOffice AS organisationHeadOffice
+      FROM offers o
+      LEFT JOIN job_sheets j ON o.jobSheetId = j.id
+      LEFT JOIN organisations org ON j.organisationSiren = org.siren
+      WHERE o.id = ? AND o.state = 'publiée'
+    `,
+        [id],
+      );
+
+      if (offerResult.length === 0) {
+        throw new Error("Offer not found or not published");
+      }
+
+      return offerResult[0];
     } catch (error) {
       throw error;
     }

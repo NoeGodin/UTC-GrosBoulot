@@ -203,7 +203,11 @@ router.get("/:id", authMiddleware, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const offer = await offerService.getOfferById(id);
-    res.json(offer);
+    return res.render("010-NORMAL-details_offres", {
+      offer: offer || {},
+      title: "Nos Offres",
+      userType: "normal",
+    });
   } catch (error) {
     handleErrors(res, error);
   }
