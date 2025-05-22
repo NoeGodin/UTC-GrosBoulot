@@ -15,7 +15,7 @@ const router = Router();
 // Gérer les erreurs de manière cohérente
 const handleErrors = (res, error) => {
   const status = error.message.includes("not found") ? 404 : 400;
-  return res.status(status).json({ message: error.message });
+  return res.status(status).render("error", { code: status, message: error.message });
 };
 
 /**
@@ -33,13 +33,17 @@ router.get("/", authMiddleware, async (req, res) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
-    console.log(req.user)//TODO : remove. Way to check role for loading right page
-    const result = await offerService.getAllOffers(page, limit, search);
+
+    console.log(req.user)
+
+    const result = (req.user.recruiterOrganisationSiren) ? 
+      await offerService.getOffersByOrganisation(req.user.recruiterOrganisationSiren, page, limit, search):
+      await offerService.getAllOffers(page, limit, search);
 
     res.render("011-NORMAL-offres", {
       offers: result.offers || [],
       title: "Nos Offres",
-      userType: "normal",
+      userType: (req.user.recruiterOrganisationSiren) ? "recruteur" : "normal",
       currentPage: result.currentPage,
       totalPages: result.totalPages,
       search: result.search,
@@ -149,7 +153,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const offer = await offerService.getOfferById(id);
-    res.json(offer);
+    res.render("010-NORMAL-details_offres", {offer: offer});
   } catch (error) {
     handleErrors(res, error);
   }
