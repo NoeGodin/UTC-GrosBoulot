@@ -7,7 +7,7 @@ dotenv.config();
 
 export const generateToken = (user) => {
   return jwt.sign(
-    { id: user.id, email: user.email, isAdmin: user.isAdmin },
+    { id: user.id, email: user.email, isAdmin: user.isAdmin , recruiterOrganisationSiren: user.recruiterOrganisationSiren},
     process.env.JWT_SECRET,
     {
       expiresIn: "24h",
