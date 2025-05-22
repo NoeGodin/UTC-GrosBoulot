@@ -1,6 +1,6 @@
 <%
 function headerNavLink(label, href) {
-    return `<li class="nav-item"><a class="nav-link" href="${href}">${label}</a></li>`;
+    return `<li class="nav-item"><a class="nav-link text-white fw-normal" href="${href}">${label}</a></li>`;
 }
 
 function getHeaderClass(userType) {
@@ -38,7 +38,7 @@ function getNavLinks(userType) {
 <link rel="stylesheet" href="/style.css">
 <header id="user-header" class="registered-user-header text-center <%= getHeaderClass(userType) %>">
     <nav class="navbar navbar-expand-md navbar-dark">
-        <div class="container-fluid">
+        <div class="container-fluid p-0">
             <a class="navbar-brand d-md-none mx-auto" href="#">
                 Gros Boulot <i class="bi bi-badge-tm"></i>
             </a>
@@ -76,3 +76,31 @@ function getNavLinks(userType) {
         </div>
     </nav>
 </header>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const currentPath = window.location.pathname;
+    const navLinks = document.querySelectorAll('#header-navigation .nav-link');
+
+    function isActivePath(linkHref, currentPath) {
+        if (linkHref === '/') {
+            return currentPath === '/';
+        }
+        if (linkHref === '#' || linkHref === '') {
+            return false;
+        }
+
+        return currentPath.startsWith(linkHref);
+    }
+
+    navLinks.forEach(link => {
+        const href = link.getAttribute('href');
+
+        if (isActivePath(href, currentPath)) {
+            navLinks.forEach(otherLink => {
+                otherLink.classList.remove('active');
+            });
+            link.classList.add('active');
+        }
+    });
+});
+</script>
