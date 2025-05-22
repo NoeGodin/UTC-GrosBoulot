@@ -10,6 +10,7 @@ import {
   checkNotRecruiter,
   checkCanRequestRecruiter,
 } from "../middlewares/granular/request_recruiter.middleware.js";
+import { organisationService } from "../services/organisation.service.js";
 
 const router = Router();
 
@@ -107,8 +108,13 @@ router.get(
   checkNotRecruiter,
   checkCanRequestRecruiter,
   async (req, res) => {
-    res.render("004-NORMAL-devenir_recruteur", {errorMessage:  null});
-});
+    const organisations = await organisationService.getAllOrganisations();
+    res.render("004-NORMAL-devenir_recruteur", {
+      errorMessage: null,
+      organisations: organisations,
+    });
+  },
+);
 
 /**
  * @swagger
@@ -165,7 +171,9 @@ router.post(
       } else if (error.message.includes("not found")) {
         status = 404;
       }
-      res.status(status).render("004-NORMAL-devenir_recruteur", { errorMessage: error.message });
+      res.status(status).render("004-NORMAL-devenir_recruteur", {
+        errorMessage: error.message,
+      });
     }
   },
 );
