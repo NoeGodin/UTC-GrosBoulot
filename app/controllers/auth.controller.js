@@ -142,7 +142,6 @@ router.post("/login", async (req, res) => {
     configureTokenCookie(res, result.token);
     loadMainPage(res, result);
   } catch (error) {
-    console.log(error);
     return res.status(500).json({ message: "Erreur serveur" });
   }
 });

@@ -152,7 +152,6 @@ router.post(
         requester: userEmail,
       };
 
-      console.log(req.body)
       const newRequest =
         await requestOrganisationService.createRequestOrganisation(requestData);
       res.status(201).json(newRequest);
@@ -175,11 +174,13 @@ router.get(
   checkCanRequest,
   async (req, res) => {
     try {
-      res.render("003-NORMAL-ajouter_organisation", {errorMessage : null});
+      res.render("003-NORMAL-ajouter_organisation", { errorMessage: null });
     } catch (error) {
-      res.render("003-NORMAL-ajouter_organisation", {errorMessage : error.message});
+      res.render("003-NORMAL-ajouter_organisation", {
+        errorMessage: error.message,
+      });
     }
-  }
+  },
 );
 
 /**
