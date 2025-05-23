@@ -1,6 +1,6 @@
 import express from "express";
 import { userService } from "../services/user.service.js";
-import { configureTokenCookie } from "../utils/auth.js";
+import { configureTokenCookie, deleteTokenCookie } from "../utils/auth.js";
 import { emailService } from "../services/mail.service.js";
 
 const router = express.Router();
@@ -133,7 +133,7 @@ router.post("/login", async (req, res) => {
     if (!result.success) {
       return res.render("001-login", {
         title: "Connexion",
-        userType: null,
+        userType: 'unregistered',
         error: result.message,
         success: false,
       });
@@ -142,9 +142,15 @@ router.post("/login", async (req, res) => {
     configureTokenCookie(res, result.token);
     loadMainPage(res, result);
   } catch (error) {
-    return res.status(500).json({ message: "Erreur serveur" });
+    return res.status(500).render("001-login", {
+      title: "Connexion",
+      userType: 'unregistered',
+      error: error.message,
+      success: null
+    });
   }
 });
+
 
 const loadMainPage = (res, user) => {
   const { isAdmin, recruiterOrganisationSiren } = user;
@@ -176,13 +182,13 @@ const loadMainPage = (res, user) => {
  *                   example: Déconnexion réussie
  */
 router.post("/logout", (req, res) => {
-  res.clearCookie("accessToken", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
+  deleteTokenCookie(res);
+  return res.status(200).render("001-login", {
+      title: "Connexion",
+      userType: 'unregistered',
+      error: null,
+      success: "Déconnexion réussie"
   });
-
-  return res.status(200).json({ message: "Déconnexion réussie" });
 });
 
 export { router as authController };

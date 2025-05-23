@@ -83,7 +83,7 @@ app.use("/auth", authController);
 
 app.use((req, res) => {
   logger.warn(`Route not found: ${req.method} ${req.originalUrl}`);
-  res.status(404).json({ message: "No route found" });
+  res.status(404).render("error", {code: null, message: "No route found" });
 });
 
 export const server = app.listen(port, () => {

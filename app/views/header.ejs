@@ -63,14 +63,17 @@ function getNavLinks(userType) {
                         </span>
                     </div>
 
+                    <% if (userType && userType !== 'unregistered') { %>
                     <div class="col-md-4 text-end">
                         <a href="#" class="nav-link d-inline-block text-white me-2">
                             <i class="bi bi-person"></i>
                         </a>
-                        <a href="#" class="nav-link d-inline-block text-white">
-                            <i class="bi bi-arrow-right-square"></i>
+                        <form class="d-inline-block" action="/auth/logout" method="post">
+                            <button class="nav-link d-inline-block text-white border-0 bg-transparent" name="logout" value="logout" type="submit"><i class="bi bi-arrow-right-square"></i></button>
+                        </form>
                         </a>
                     </div>
+                    <% } %>
                 </div>
             </div>
         </div>

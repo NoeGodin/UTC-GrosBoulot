@@ -6,6 +6,13 @@ import { organisationService } from "../services/organisation.service.js";
 
 dotenv.config();
 
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "strict",
+  maxAge: 24 * 60 * 60 * 1000, // 24h
+};
+
 export const generateToken = async (user) => {
   let siren = null;
   if (user.recruiterOrganisationSiren) {
@@ -36,12 +43,9 @@ export const generateToken = async (user) => {
  * @param {string} token - JWT access token
  */
 export function configureTokenCookie(res, token) {
-  const cookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    maxAge: 24 * 60 * 60 * 1000, // 24h
-  };
-
   res.cookie("accessToken", token, cookieOptions);
+}
+
+export function deleteTokenCookie(res) {
+  res.clearCookie("accessToken", cookieOptions);
 }

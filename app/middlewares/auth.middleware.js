@@ -5,6 +5,13 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+const TOKEN_ERROR = {
+  ADMIN_ONLY : "Access denied. Admin rights required!",
+  NO_TOKEN: "No auth token provided!",
+  TOKEN_EXPIRED: "Your auth token has expired!",
+  FAILED_TOKEN_AUTH: "Failed to authenticate token!",
+}
+
 /**
  * Extracts and verifies a JWT token from either Authorization header or cookies
  * @param {Object} req - Express request object
@@ -32,7 +39,7 @@ export function verifyToken(req, options = { adminOnly: false }) {
     return {
       error: {
         status: 401,
-        message: "No token provided!",
+        message: TOKEN_ERROR.NO_TOKEN,
       },
     };
   }
@@ -44,7 +51,7 @@ export function verifyToken(req, options = { adminOnly: false }) {
       return {
         error: {
           status: 403,
-          message: "Access denied. Admin rights required!",
+          message: TOKEN_ERROR.ADMIN_ONLY,
         },
       };
     }
@@ -55,7 +62,7 @@ export function verifyToken(req, options = { adminOnly: false }) {
       return {
         error: {
           status: 401,
-          message: "Token has expired!",
+          message: TOKEN_ERROR.TOKEN_EXPIRED,
         },
       };
     }
@@ -63,7 +70,7 @@ export function verifyToken(req, options = { adminOnly: false }) {
     return {
       error: {
         status: 401,
-        message: "Failed to authenticate token!",
+        message: TOKEN_ERROR.FAILED_TOKEN_AUTH,
       },
     };
   }
@@ -79,10 +86,19 @@ export function createAuthMiddleware(options = {}) {
   return (req, res, next) => {
     const result = verifyToken(req, options);
 
+    if (result.error && result.error.message == TOKEN_ERROR.ADMIN_ONLY) {
+      return res.render("error", {code: 401, message: TOKEN_ERROR.ADMIN_ONLY})
+    }
+
     if (result.error) {
       return res
         .status(result.error.status)
-        .render("error", { code: result.error.status, message: result.error.message });
+        .render("001-login", {
+          title: "Connexion",
+          userType: 'unregistered',
+          error: result.error.message,
+          success: false,
+      });
     }
 
     // infos to request
