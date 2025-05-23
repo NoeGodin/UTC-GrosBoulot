@@ -161,7 +161,7 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
     const search = req.query.search || "";
 
     const isAdmin = req.user.isAdmin;
-    const isOwnOrganisation = req.isOwnOrganisation;
+    const isOwnOrganisation = req.recruiterOrganisationSiren === siren;
 
     const result = await offerService.getOffersByOrganisation(
       siren,
@@ -172,7 +172,11 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
     );
 
     if (isAdmin || isOwnOrganisation) {
-      //TODO : vue admin / recruteur
+      res.render("007-NORMAL-offres_organisation", {
+        title: "Poster une offre",
+        userType: "recruteur",
+        jobSheets: jobSheets,
+      });
     }
     //TODO : vue user
     res.json(result);
