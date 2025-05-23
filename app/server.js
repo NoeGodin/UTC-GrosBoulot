@@ -19,6 +19,8 @@ import {
 } from "./controllers/index.js";
 import analyticsMiddleware from "./middlewares/analytics.middleware.js";
 import { logger } from "./utils/logger.js";
+import { loadMainPage } from "./utils/helpers.js";
+import { authMiddleware } from "./middlewares/auth.middleware.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -80,6 +82,19 @@ app.use("/request-organisation", requestOrganisationController);
 app.use("/request-recruiter", requestRecruiterController);
 app.use("/attachment", attachmentController);
 app.use("/auth", authController);
+
+app.use("/", authMiddleware, (req, res) => {
+  if (!res.user){
+      return res.render("001-login", {
+        title: "Connexion",
+        userType: 'unregistered',
+        error: false,
+        success: false,
+      });
+  }
+
+  loadMainPage(req,  res.user);
+});
 
 app.use((req, res) => {
   logger.warn(`Route not found: ${req.method} ${req.originalUrl}`);

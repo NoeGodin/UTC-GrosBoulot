@@ -18,3 +18,14 @@ export const listToString = (list) => {
   }
   return string.substring(0, string.length - 2);
 };
+
+export const loadMainPage = (res, user) => {
+  const { isAdmin, recruiterOrganisationSiren } = user;
+  if (isAdmin) {
+    res.redirect(301, "/offer/form");
+  } else if (recruiterOrganisationSiren) {
+    res.redirect(301, "/offer");
+  } else {
+    res.redirect(301, "/offer");
+  }
+};

@@ -2,6 +2,7 @@ import express from "express";
 import { userService } from "../services/user.service.js";
 import { configureTokenCookie, deleteTokenCookie } from "../utils/auth.js";
 import { emailService } from "../services/mail.service.js";
+import { loadMainPage } from "../utils/helpers.js";
 
 const router = express.Router();
 
@@ -150,18 +151,6 @@ router.post("/login", async (req, res) => {
     });
   }
 });
-
-
-const loadMainPage = (res, user) => {
-  const { isAdmin, recruiterOrganisationSiren } = user;
-  if (isAdmin) {
-    res.redirect(301, "/offer/form");
-  } else if (recruiterOrganisationSiren) {
-    res.redirect(301, "/offer");
-  } else {
-    res.redirect(301, "/offer");
-  }
-};
 
 /**
  * @swagger
