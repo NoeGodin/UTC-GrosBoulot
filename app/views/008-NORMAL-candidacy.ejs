@@ -33,9 +33,9 @@
                </div>
                <!-- Pièces jointes -->
                <h5 class="mb-2">Pièces Jointes</h5>
-               <form class="container" action="/candidacy/upload" method="post" enctype="multipart/form-data">
+               <form class="container" action="/candidacy/upload/" method="post" enctype="multipart/form-data">
                   <!-- Champ caché pour l'ID de l'offre -->
-                  <input type="hidden" name="offerId" value="<%= offer.id %>" />
+                  <input type="hidden" name="offerId" value="<%= offer.offerId %>" />
 
                   <div class="grid">
                      <% { const indications = offer.indication.split(/,\s*/); %>

@@ -17,7 +17,9 @@ const router = Router();
 // Gérer les erreurs de manière cohérente
 const handleErrors = (res, error) => {
   const status = error.message.includes("not found") ? 404 : 400;
-  return res.status(status).render("error", { code: status, message: error.message });
+  return res
+    .status(status)
+    .render("error", { code: status, message: error.message });
 };
 
 /**
@@ -37,23 +39,29 @@ router.get("/", authMiddleware, async (req, res) => {
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
 
-    console.log(req.user)
-
-    const result = (req.user.recruiterOrganisationSiren) ?
-      await offerService.getOffersByOrganisation(req.user.recruiterOrganisationSiren, page, limit, search):
-      await offerService.getAllOffers(page, limit, search);
+    const result = organisationSiren
+      ? await offerService.getOffersByOrganisation(
+          req.user.recruiterOrganisationSiren,
+          page,
+          limit,
+          search,
+        )
+      : await offerService.getAllOffers(page, limit, search);
 
     res.render("011-NORMAL-offres", {
       offers: result.offers || [],
       title: "Nos Offres",
-      userType: (req.user.recruiterOrganisationSiren) ? "recruteur" : "normal",
+      userType: req.user.recruiterOrganisationSiren ? "recruteur" : "normal",
       currentPage: result.currentPage,
       totalPages: result.totalPages,
       search: result.search,
+      limit: limit, // Ajouter la limite dans les données du template
     });
   } catch (error) {
     console.error("Error fetching offers:", error);
-    res.status(500).render("error", {code: 500, message: "Database error occurred" });
+    res
+      .status(500)
+      .render("error", { code: 500, message: "Database error occurred" });
   }
 });
 
@@ -170,13 +178,15 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
     res.json(result);
   } catch (error) {
     if (error.message === "Organisation not found") {
-      return res.status(404).render("error", {code:404, message: error.message });
+      return res
+        .status(404)
+        .render("error", { code: 404, message: error.message });
     }
     console.error(
       "Erreur lors de la récupération des offres par organisation:",
       error,
     );
-    res.status(500).render("error", {code:500, message: "Erreur serveur" });
+    res.status(500).render("error", { code: 500, message: "Erreur serveur" });
   }
 });
 
