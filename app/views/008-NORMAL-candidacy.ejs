@@ -32,12 +32,12 @@
                   </div>
                </div>
                <!-- Pièces jointes -->
-               <h5 class="mb-2">Pièces Jointes</h5>
+               <h5 class="mb-4">Pièces Jointes</h5>
                <form class="container" action="/candidacy/upload/" method="post" enctype="multipart/form-data">
                   <!-- Champ caché pour l'ID de l'offre -->
                   <input type="hidden" name="offerId" value="<%= offer.offerId %>" />
 
-                  <div class="grid">
+                  <div class="d-grid gap-5">
                      <% { const indications = offer.indication.split(/,\s*/); %>
                         <div class="row">
                            <div class="col-4">
@@ -78,13 +78,13 @@
                         </div>
                      <% } %>
                      <% if (is_draft) { %>
-                     <div class="row mt-3">
+                     <div class="row">
                         <div class="col-sm">
                            <button type="submit" name="action" value="save" class="btn btn-secondary submit-button">Enregistrer comme brouillon</button>
                         </div>
                      </div>
                      <% } %>
-                     <div class="row mt-3">
+                     <div class="row">
                         <div class="col-sm">
                            <button type="submit" name="action" value="submit" class="btn btn-primary submit-button">Envoyer ma candidature</button>
                         </div>
