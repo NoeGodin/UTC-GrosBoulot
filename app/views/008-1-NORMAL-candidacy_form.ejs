@@ -33,7 +33,7 @@
                </div>
                <!-- Pièces jointes -->
                <h5 class="mb-4">Pièces Jointes</h5>
-               <form class="container" action="/candidacy/upload/" method="post" enctype="multipart/form-data">
+               <form class="container" action="/candidacy/" method="post" enctype="multipart/form-data">
                   <!-- Champ caché pour l'ID de l'offre -->
                   <input type="hidden" name="offerId" value="<%= offer.offerId %>" />
 
@@ -58,16 +58,6 @@
                                        id="attachment_<%=i%>" role="tabpanel"
                                        aria-labelledby="list-attachment_<%=i%>-list">
                                        <input name="attachment_<%=i%>" class="form-control" type="file" required />
-                                       <% if (locals.existingAttachments && existingAttachments[i]) { %>
-                                         <div class="mt-2 d-flex align-items-center">
-                                           <span class="badge bg-success me-2">
-                                             <i class="bi bi-check-circle-fill"></i>
-                                           </span>
-                                           <small class="text-success">
-                                             Fichier existant: <%= existingAttachments[i].name %>
-                                           </small>
-                                         </div>
-                                       <% } %>
                                        <div class="text-muted small mt-1">
                                          Format accepté: PDF, DOC, DOCX, JPEG, PNG (max 10MB)
                                        </div>
@@ -76,13 +66,6 @@
                               </div>
                            </div>
                         </div>
-                     <% } %>
-                     <% if (is_draft) { %>
-                     <div class="row">
-                        <div class="col-sm">
-                           <button type="submit" name="action" value="save" class="btn btn-secondary submit-button">Enregistrer comme brouillon</button>
-                        </div>
-                     </div>
                      <% } %>
                      <div class="row">
                         <div class="col-sm">

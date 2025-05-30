@@ -1,6 +1,7 @@
 "use strict";
 
 import { Router } from "express";
+import multer from "multer";
 import { attachmentService } from "../services/attachments.service.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 import { upload } from "../utils/file.js";
@@ -144,7 +145,7 @@ router.get(
   checkAttachmentAccessById,
   async (req, res) => {
     try {
-      // Utiliser l'attachment déjà récupéré par le middleware
+      // Utilise l'attachment déjà récupéré par le middleware
       const attachment = req.attachment;
       res.download(attachment.path, attachment.name);
     } catch (error) {
@@ -152,66 +153,6 @@ router.get(
     }
   },
 );
-
-/**
- * @swagger
- * /attachment:
- *   post:
- *     summary: Téléverse une nouvelle pièce jointe pour une offre
- *     tags: [Pièces jointes]
- *     security:
- *       - BearerAuth: []
- *     consumes:
- *       - multipart/form-data
- *     parameters:
- *       - in: formData
- *         name: file
- *         type: file
- *         required: true
- *         description: Fichier à téléverser (PDF, DOC, DOCX, JPEG, PNG)
- *       - in: formData
- *         name: offerId
- *         type: integer
- *         required: true
- *         description: ID de l'offre
- *     responses:
- *       201:
- *         description: Pièce jointe créée avec succès
- *       400:
- *         description: Données invalides ou fichier manquant
- *       401:
- *         description: Non authentifié
- *       404:
- *         description: Utilisateur, offre ou candidature non trouvé
- */
-router.post("/", authMiddleware, upload.single("file"), async (req, res) => {
-  try {
-    const userEmail = req.user.email;
-    const { offerId } = req.body;
-
-    if (!offerId) {
-      return res.status(400).json({ message: "Offer ID is required" });
-    }
-
-    const attachmentData = {
-      emailUser: userEmail,
-      offerId: Number(offerId),
-    };
-
-    const newAttachment = await attachmentService.createAttachment(
-      attachmentData,
-      req.file,
-    );
-
-    res.status(201).json(newAttachment);
-  } catch (error) {
-    let status = 400;
-    if (error.message.includes("not found")) {
-      status = 404;
-    }
-    return res.status(status).json({ message: error.message });
-  }
-});
 
 /**
  * @swagger

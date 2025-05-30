@@ -19,7 +19,7 @@ import {
 } from "./controllers/index.js";
 import analyticsMiddleware from "./middlewares/analytics.middleware.js";
 import { logger } from "./utils/logger.js";
-import { loadMainPage } from "./utils/helpers.js";
+import { loadMainPage, makeHtmlId } from "./utils/helpers.js";
 import { authMiddleware } from "./middlewares/auth.middleware.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -98,8 +98,11 @@ app.get("/", authMiddleware, (req, res) => {
 
 app.use((req, res) => {
   logger.warn(`Route not found: ${req.method} ${req.originalUrl}`);
-  res.status(404).render("error", {code: null, message: `Page ${req.originalUrl} not found.` });
+  res.status(404).render("error", {code: null, message: `Page ${req.originalUrl} not found for method: ${req.method}.` });
 });
+
+// Rends cette fonction accessible par les templats EJS
+app.locals.makeHtmlId = makeHtmlId;
 
 export const server = app.listen(port, () => {
   console.info(`App listening on port ${port}`);

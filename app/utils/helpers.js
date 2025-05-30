@@ -29,3 +29,11 @@ export const loadMainPage = (res, user) => {
     res.redirect(301, "/offer");
   }
 };
+
+export const makeHtmlId = (s) => {
+  String(str)
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9\-_]/g, '')
+    .replace(/^-+|-+$/g, ''); 
+}
