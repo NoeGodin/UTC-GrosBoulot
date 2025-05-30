@@ -10,7 +10,6 @@
     --border-color: #e2e8f0;
     --text-color: #333;
     --header-bg: #FFA600;
-    --button-primary: #7749F8;
     --button-success: #4CAF50;
 }
 html,
@@ -140,14 +139,14 @@ h1 {
 }
 
 .btn-primary {
-    background-color: var(--button-primary);
+    background-color: var(--primary-color);
     color: white;
 }
 
 .btn-primary:hover {
     background-color: white;
-    color: var(--button-primary);
-    border: 1px solid var(--button-primary);
+    color: var(--primary-color);
+    border: 1px solid var(--primary-color);
 }
 
 .btn-secondary {
@@ -303,6 +302,7 @@ h1 {
 }
 
 .nav-link {
+    color: var(--normal-color);
     transition: all 0.2s ease-in-out;
 }
 
