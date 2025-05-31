@@ -83,8 +83,8 @@ app.use("/request-recruiter", requestRecruiterController);
 app.use("/attachment", attachmentController);
 app.use("/auth", authController);
 
-app.use("/", authMiddleware, (req, res) => {
-  if (!res.user){
+app.get("/", authMiddleware, (req, res) => {
+  if (!req.user){
       return res.render("001-login", {
         title: "Connexion",
         userType: 'unregistered',
@@ -93,12 +93,12 @@ app.use("/", authMiddleware, (req, res) => {
       });
   }
 
-  loadMainPage(req,  res.user);
+  loadMainPage(res,  req.user);
 });
 
 app.use((req, res) => {
   logger.warn(`Route not found: ${req.method} ${req.originalUrl}`);
-  res.status(404).render("error", {code: null, message: "No route found" });
+  res.status(404).render("error", {code: null, message: `Page ${req.originalUrl} not found.` });
 });
 
 export const server = app.listen(port, () => {
