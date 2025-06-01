@@ -48,6 +48,8 @@ router.get("/", authMiddleware, async (req, res) => {
         )
       : await offerService.getAllOffers(page, limit, search);
 
+    console.log(result.offers[0])
+
     res.render("011-NORMAL-offres", {
       offers: result.offers || [],
       title: "Nos Offres",

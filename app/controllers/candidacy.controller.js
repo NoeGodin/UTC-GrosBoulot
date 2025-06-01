@@ -20,14 +20,12 @@ import {
   handleUploadError,
   asyncUpload,
 } from "../utils/file.js";
+import {
+  standardHandleErrors
+} from "../utils/helpers.js";
 
 const router = Router();
 const uploadMid = multer({ dest: 'uploads/' });
-
-const handleErrors = (res, error) => {
-  const status = error.message.includes("not found") ? 404 : 400;
-  return res.status(status).render("error", { message: error.message });
-};
 
 router.get("/view/:email/:offerId", authMiddleware, checkCandidacyAccess, async (req, res) => {
   try {
@@ -50,7 +48,7 @@ router.get("/view/:email/:offerId", authMiddleware, checkCandidacyAccess, async 
       errorMessage: null
     });
   } catch (error) {
-    handleErrors(res, error);
+    standardHandleErrors(res, error);
   }
 });
 
@@ -77,7 +75,7 @@ router.get("/form", authMiddleware, async (req, res) => {
       success: success,
     });
   } catch (error) {
-    handleErrors(res, error);
+    standardHandleErrors(res, error);
   }
 });
 
@@ -137,7 +135,7 @@ router.get(
       const candidacies = await candidacyService.getCandidaciesByOffer(offerId);
       res.json(candidacies);
     } catch (error) {
-      handleErrors(res, error);
+      standardHandleErrors(res, error);
     }
   },
 );
@@ -189,7 +187,7 @@ router.post(
         }
       }));
     } catch (error) {
-      handleErrors(res, error);
+      standardHandleErrors(res, error);
     }
   },
 );
@@ -320,7 +318,7 @@ router.put(
       );
       res.json(updatedCandidacy);
     } catch (error) {
-      handleErrors(res, error);
+      standardHandleErrors(res, error);
     }
   },
 );

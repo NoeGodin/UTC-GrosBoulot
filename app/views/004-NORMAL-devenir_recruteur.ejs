@@ -16,8 +16,12 @@
         <div>
             <h1>Devenir Recruteur</h1>
 
-            <% if (errorMessage) {%>
-                <div class="alert alert-danger"> <%= errorMessage %> </div>
+            <% if (error) {%>
+                <div class="alert alert-danger" role="alert"> <%= error %> </div>
+            <%  }%>
+
+            <% if (success) {%>
+                <div class="alert alert-success" role="alert"> <%= success %> </div>
             <%  }%>
 
             <div class="form-container">

@@ -20,20 +20,27 @@ export const listToString = (list) => {
 };
 
 export const loadMainPage = (res, user) => {
-  const { isAdmin, recruiterOrganisationSiren } = user;
-  if (isAdmin) {
-    res.redirect(301, "/offer/form");
-  } else if (recruiterOrganisationSiren) {
-    res.redirect(301, "/offer");
+  // We should not redirect 301
+  // because doing so will make the brower redirect there
+  // by itself, without hidding the controller.
+  if (user.isAdmin) {
+    res.redirect("/offer");
+  } else if (user.recruiterOrganisationSiren) {
+    res.redirect("/offer");
   } else {
-    res.redirect(301, "/offer");
+    res.redirect("/offer");
   }
 };
 
 export const makeHtmlId = (s) => {
-  String(str)
+  String(s)
     .toLowerCase()
     .replace(/\s+/g, '-')
     .replace(/[^a-z0-9\-_]/g, '')
     .replace(/^-+|-+$/g, ''); 
 }
+
+export const standardHandleErrors = (res, error) => {
+  const status = error.message.includes("not found") ? 404 : 400;
+  return res.status(status).render("error", { message: error.message });
+};

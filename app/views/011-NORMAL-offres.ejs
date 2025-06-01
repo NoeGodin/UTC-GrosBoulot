@@ -15,8 +15,9 @@
     <main>
         <h1><%= title %></h1>
         <div class="container d-grid gap-3">
-            <a class="btn btn-secondary w-25" href="/request-recruiter/form">Recruter / Devenir Recruteur</a>
-
+            <% if (userType == 'normal') {%>
+                <a class="btn btn-secondary w-25" href="/request-recruiter/form">Recruter / Devenir Recruteur</a>
+            <% } %>
             <form id="searchForm" action="/offer" method="GET">
                 <div class="d-flex align-items-center">
                     <input class="form-control flex-grow-1 me-2" name="search" placeholder="Recherche" value="<%= search || '' %>">

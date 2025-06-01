@@ -11,6 +11,7 @@ import {
   checkCanRequestRecruiter,
 } from "../middlewares/granular/request_recruiter.middleware.js";
 import { organisationService } from "../services/organisation.service.js";
+import { standardHandleErrors } from "../utils/helpers.js";
 
 const router = Router();
 
@@ -68,40 +69,6 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
   }
 });
 
-/**
- * @swagger
- * /request-recruiter/can-request:
- *   get:
- *     summary: Vérifie si l'utilisateur connecté peut faire une demande de recruteur
- *     tags: [Demandes de recruteur]
- *     security:
- *       - BearerAuth: []
- *     responses:
- *       200:
- *         description: Résultat de la vérification
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 canRequest:
- *                   type: boolean
- *                   description: Indique si l'utilisateur peut faire une demande
- *       401:
- *         description: Non authentifié
- */
-router.get("/can-request", authMiddleware, async (req, res) => {
-  try {
-    const userEmail = req.user.email;
-    const canRequest =
-      await requestRecruiterService.canUserRequestToBeRecruiter(userEmail);
-    res.json({ canRequest });
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 500;
-    return res.status(status).json({ message: error.message });
-  }
-});
-
 router.get(
   "/form",
   authMiddleware,
@@ -110,7 +77,8 @@ router.get(
   async (req, res) => {
     const organisations = await organisationService.getAllOrganisations();
     res.render("004-NORMAL-devenir_recruteur", {
-      errorMessage: null,
+      success: null,
+      error: null,
       organisations: organisations,
     });
   },
@@ -163,7 +131,11 @@ router.post(
 
       const newRequest =
         await requestRecruiterService.createRequestRecruiter(requestData);
-      res.status(201).json(newRequest);
+      res.status().json(newRequest);
+      res.status(201).render("004-NORMAL-devenir_recruteur", {
+        success: `Vous avez demandé de devenir recruteur pour ${newRequest.organisationName}.`,
+        error: null,
+      });
     } catch (error) {
       let status = 400;
       if (error.message.includes("already exists")) {
@@ -172,7 +144,7 @@ router.post(
         status = 404;
       }
       res.status(status).render("004-NORMAL-devenir_recruteur", {
-        errorMessage: error.message,
+        error: error.message,
       });
     }
   },
@@ -245,13 +217,7 @@ router.put(
 
       res.json(updatedRequest);
     } catch (error) {
-      let status = 400;
-      if (error.message.includes("not found")) {
-        status = 404;
-      } else if (error.message.includes("Invalid status")) {
-        status = 400;
-      }
-      return res.status(status).json({ message: error.message });
+      standardHandleErrors(res, error);
     }
   },
 );
