@@ -61,7 +61,15 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
       search,
     });
 
-    res.json(result);
+    console.log(result.requests[0])
+
+    res.render("021-BACKOFFICE-recruiters", {
+      requests: result.requests || [],
+      currentPage: result.currentPage,
+      totalPages: result.totalPages,
+      search: result.search,
+      limit: limit,
+    });
   } catch (error) {
     res
       .status(500)
@@ -133,7 +141,7 @@ router.post(
         await requestRecruiterService.createRequestRecruiter(requestData);
       res.status().json(newRequest);
       res.status(201).render("004-NORMAL-devenir_recruteur", {
-        success: `Vous avez demandé de devenir recruteur pour ${newRequest.organisationName}.`,
+        success: `Vous avez demandé à devenir recruteur pour ${newRequest.organisationName}.`,
         error: null,
       });
     } catch (error) {
@@ -152,8 +160,8 @@ router.post(
 
 /**
  * @swagger
- * /request-recruiter/{email}/{organisationSiren}/status:
- *   put:
+ * /request-recruiter/status/{email}/{organisationSiren}/:
+ *   post:
  *     summary: Met à jour le statut d'une demande de recruteur (admin seulement)
  *     tags: [Demandes de recruteur]
  *     security:
@@ -195,18 +203,14 @@ router.post(
  *       404:
  *         description: Demande de recruteur non trouvée
  */
-router.put(
-  "/:email/:organisationSiren/status",
+router.post(
+  "/status/:email/:organisationSiren",
   adminAuthMiddleware,
   async (req, res) => {
     try {
       const email = req.params.email;
       const organisationSiren = Number(req.params.organisationSiren);
       const { status } = req.body;
-
-      if (!status) {
-        return res.status(400).json({ message: "Status is required" });
-      }
 
       const updatedRequest =
         await requestRecruiterService.updateRequestRecruiterStatus(
@@ -215,7 +219,8 @@ router.put(
           status,
         );
 
-      res.json(updatedRequest);
+      //res.json(updatedRequest);
+      res.redirect("/request-recruiter");
     } catch (error) {
       standardHandleErrors(res, error);
     }
