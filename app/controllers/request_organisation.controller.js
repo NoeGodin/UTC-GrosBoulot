@@ -10,6 +10,7 @@ import {
   checkCanRequest,
   checkNotRecruiter,
 } from "../middlewares/granular/request_organisation.middleware.js";
+import { standardHandleErrors } from "../utils/helpers.js";
 
 const router = Router();
 
@@ -59,9 +60,17 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
       search,
     });
 
-    res.json(result);
+    console.log(result.requests[0])
+
+    res.render("020-BACKOFFICE-organisations", {
+      requests: result.requests || [],
+      currentPage: result.currentPage,
+      totalPages: result.totalPages,
+      search: result.search,
+      limit: limit,
+    });
   } catch (error) {
-    res.status(500).json({ message: "Database error occurred" });
+    standardHandleErrors(res, error);
   }
 });
 
@@ -154,15 +163,9 @@ router.post(
 
       const newRequest =
         await requestOrganisationService.createRequestOrganisation(requestData);
-      res.status(201).json(newRequest);
+      res.redirect("/");
     } catch (error) {
-      let status = 400;
-      if (error.message.includes("already exists")) {
-        status = 409;
-      } else if (error.message.includes("not found")) {
-        status = 404;
-      }
-      return res.status(status).render({ message: error.message });
+      standardHandleErrors(res, error);
     }
   },
 );
@@ -186,7 +189,7 @@ router.get(
 /**
  * @swagger
  * /request-organisation/{siren}/status:
- *   put:
+ *   post:
  *     summary: Met à jour le statut d'une demande d'organisation (admin seulement)
  *     tags: [Demandes d'organisation]
  *     security:
@@ -222,13 +225,14 @@ router.get(
  *       404:
  *         description: Demande d'organisation non trouvée
  */
-router.put("/:siren/status", adminAuthMiddleware, async (req, res) => {
+router.post("/:siren/status", adminAuthMiddleware, async (req, res) => {
   try {
     const siren = Number(req.params.siren);
     const { status } = req.body;
 
     if (!status) {
-      return res.status(400).json({ message: "Status is required" });
+      standardHandleErrors(res, {message: "Status is required."});
+      return;
     }
 
     const updatedRequest =
@@ -236,15 +240,13 @@ router.put("/:siren/status", adminAuthMiddleware, async (req, res) => {
         siren,
         status,
       );
-    res.json(updatedRequest);
+
+    // TODO create the organisation once the request is accepted.
+
+    //res.json(updatedRequest);
+    res.redirect("/request-organisation");
   } catch (error) {
-    let status = 400;
-    if (error.message.includes("not found")) {
-      status = 404;
-    } else if (error.message.includes("Invalid status")) {
-      status = 400;
-    }
-    return res.status(status).json({ message: error.message });
+    standardHandleErrors(res, error);
   }
 });
 

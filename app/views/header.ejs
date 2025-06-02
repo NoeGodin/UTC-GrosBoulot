@@ -28,8 +28,8 @@ function getNavLinks(userType) {
         ],
         'backoffice': [
             { label: "Utilisateurs", href: "/user" },
-            { label: "Organisations", href: "" },
-            { label: "Recruteurs", href: "" }
+            { label: "Organisations", href: "/request-organisation" },
+            { label: "Recruteurs", href: "/request-recruiter" }
         ]
     };
     return navLinksMap[userType] || [];
