@@ -75,7 +75,7 @@
                                     </div>
                                     <div class="col-md-6 mb-3">
                                         <label for="mobileRight" class="form-label">Téléphone</label>
-                                        <input type="tel" class="form-control" id="mobileRight" name="mobile" value="<%= user.mobile %>" required>
+                                        <input type="tel" class="form-control" id="mobileRight" name="mobile" value="<%= user.mobile %>" pattern="^(?:(?:\+|00)33|0)\s*[1-9](?:[\s.-]*\d{2}){4}$" required>
                                     </div>
                                 </div>
 

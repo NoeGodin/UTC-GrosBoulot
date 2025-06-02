@@ -44,7 +44,7 @@
                                 <td><%= u.firstName %></td>
                                 <td><%= u.lastName %></td>
                                 <td>
-                                    <form action="/user/" method="POST" class="d-inline">
+                                    <form action="/user/<%=u.email%>" method="GET" class="d-inline">
                                         <button class="border-0 bg-transparent" type="submit"><i class="bi bi-pencil-square"></i></button>
                                     </form>
                                     <form action="/user/delete/<%=u.email%>" method="POST" class="d-inline">

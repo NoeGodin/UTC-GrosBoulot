@@ -24,7 +24,7 @@ export const loadMainPage = (res, user) => {
   // because doing so will make the brower redirect there
   // by itself, without hidding the controller.
   if (user.isAdmin) {
-    res.redirect("/offer");
+    res.redirect("/user");
   } else if (user.recruiterOrganisationSiren) {
     res.redirect("/offer");
   } else {

@@ -145,17 +145,19 @@ router.post("/profile/update", authMiddleware, async (req, res) => {
 router.get("/:email", adminAuthMiddleware, async (req, res) => {
   try {
     const user = await userService.getUserByEmail(req.params.email);
-    res.json(user);
+
+    res.render("017-BACKOFFICE-details_users", {
+      user: user
+    });
   } catch (error) {
-    const status = error.message.includes("non trouvé") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
+    standardHandleErrors(res, error);
   }
 });
 
 /**
  * @swagger
  * /user/{email}:
- *   put:
+ *   post:
  *     summary: Met à jour un utilisateur existant
  *     tags: [Utilisateurs]
  *     security:
@@ -197,16 +199,18 @@ router.get("/:email", adminAuthMiddleware, async (req, res) => {
  *       404:
  *         description: Utilisateur non trouvé
  */
-router.put("/:email", adminAuthMiddleware, async (req, res) => {
+router.post("/:email", adminAuthMiddleware, async (req, res) => {
   try {
     const updatedUser = await userService.updateUser(
       req.params.email,
-      req.body,
-    );
-    res.json(updatedUser);
+    {
+      firstName: req.body.firstName,
+      lastName: req.body.lastName,
+      mobile: req.body.mobile,
+    });
+    res.render("017-BACKOFFICE-details_users", { user: updatedUser });
   } catch (error) {
-    const status = error.message.includes("non trouvé") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
+    standardHandleErrors(res, error);
   }
 });
 
