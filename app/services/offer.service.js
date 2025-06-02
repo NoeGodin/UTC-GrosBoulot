@@ -7,25 +7,31 @@ import { paginateQuery } from "../utils/pagination.js";
 import { organisationService } from "./organisation.service.js";
 
 const offerService = {
-  async getAllOffers(page = 1, limit = 10, search = "") {
+  async getAllOffers(page = 1, limit = 10, search = "", showExpired = false) {
     try {
-      const baseQuery = `
-        SELECT 
-          j.id AS jobSheetId, 
-          j.title, 
-          j.location, 
-          j.description,
-          j.organisationSiren,
-          o.id AS offerId, 
-          o.jobSheetId AS offerJobSheetId, 
-          o.createdAt, 
-          o.updatedAt,
-          org.name AS organisationName,
-          org.type AS organisationType
-        FROM offers o 
-        LEFT JOIN job_sheets j ON o.jobSheetId = j.id
-        LEFT JOIN organisations org ON j.organisationSiren = org.siren
-      `;
+      let baseQuery = `
+      SELECT 
+        j.id AS jobSheetId, 
+        j.title, 
+        j.location, 
+        j.description,
+        j.organisationSiren,
+        o.id AS offerId, 
+        o.jobSheetId AS offerJobSheetId, 
+        o.createdAt, 
+        o.updatedAt,
+        o.validityDate,
+        org.name AS organisationName,
+        org.type AS organisationType,
+        CASE WHEN o.validityDate < CURDATE() THEN TRUE ELSE FALSE END AS isExpired
+      FROM offers o 
+      LEFT JOIN job_sheets j ON o.jobSheetId = j.id
+      LEFT JOIN organisations org ON j.organisationSiren = org.siren
+    `;
+
+      if (!showExpired) {
+        baseQuery += ` WHERE o.validityDate >= CURDATE() AND o.state = 'publiée'`;
+      }
 
       const searchFields = [
         "j.title",
@@ -41,13 +47,19 @@ const offerService = {
         orderBy: "o.createdAt DESC",
       });
 
+      const offers = result.data.map((offer) => ({
+        ...offer,
+        isExpired: Boolean(offer.isExpired),
+      }));
+
       return {
-        offers: result.data,
+        offers,
         total: result.pagination.total,
         totalPages: result.pagination.totalPages,
         currentPage: result.pagination.page,
         limit: result.pagination.limit,
         search,
+        showExpired,
       };
     } catch (error) {
       throw error;
@@ -60,6 +72,7 @@ const offerService = {
    * @param {number} page - Numéro de page
    * @param {number} limit - Nombre d'éléments par page
    * @param {string} search - Terme de recherche (optionnel)
+   * @param {boolean} showExpired - Inclure les offres expirées (optionnel)
    * @returns {Object} Résultat paginé des offres de l'organisation
    */
   async getOffersByOrganisation(
@@ -67,35 +80,41 @@ const offerService = {
     page = 1,
     limit = 10,
     search = "",
+    showExpired = false,
   ) {
     try {
       await organisationService.organisationExists(organisationSiren);
-      const baseQuery = `
-      SELECT 
-        j.id AS jobSheetId, 
-        j.title, 
-        j.positionStatus,
-        j.manager,
-        j.jobType,
-        j.location, 
-        j.workRhythm,
-        j.salaryRangeMin,
-        j.salaryRangeMax,
-        j.description,
-        o.id AS offerId, 
-        o.state,
-        o.validityDate,
-        o.indication,
-        o.numberOfRequestedPieces,
-        o.createdAt, 
-        o.updatedAt,
-        org.name AS organisationName,
-        org.type AS organisationType
-      FROM offers o 
-      INNER JOIN job_sheets j ON o.jobSheetId = j.id
-      INNER JOIN organisations org ON j.organisationSiren = org.siren
-      WHERE j.organisationSiren = ?
-    `;
+
+      let baseQuery = `
+        SELECT j.id                                                          AS jobSheetId,
+               j.title,
+               j.positionStatus,
+               j.manager,
+               j.jobType,
+               j.location,
+               j.workRhythm,
+               j.salaryRangeMin,
+               j.salaryRangeMax,
+               j.description,
+               o.id                                                          AS offerId,
+               o.state,
+               o.validityDate,
+               o.indication,
+               o.numberOfRequestedPieces,
+               o.createdAt,
+               o.updatedAt,
+               org.name                                                      AS organisationName,
+               org.type                                                      AS organisationType,
+               CASE WHEN o.validityDate < CURDATE() THEN TRUE ELSE FALSE END AS isExpired
+        FROM offers o
+               INNER JOIN job_sheets j ON o.jobSheetId = j.id
+               INNER JOIN organisations org ON j.organisationSiren = org.siren
+        WHERE j.organisationSiren = ?
+      `;
+
+      if (!showExpired) {
+        baseQuery += ` AND o.validityDate >= CURDATE()`;
+      }
 
       const searchFields = [
         "j.title",
@@ -113,23 +132,71 @@ const offerService = {
         baseParams: [organisationSiren],
       });
 
+      const offers = result.data.map((offer) => ({
+        ...offer,
+        isExpired: Boolean(offer.isExpired),
+      }));
+
       return {
-        offers: result.data,
+        offers,
         total: result.pagination.total,
         totalPages: result.pagination.totalPages,
         currentPage: result.pagination.page,
         limit: result.pagination.limit,
         search,
         organisationSiren,
+        showExpired,
       };
     } catch (error) {
       throw error;
     }
   },
 
+  /**
+   * Récupère une offre par son ID avec les informations de l'organisation
+   * @param {number} id - id de l'offre
+   * @returns {Promise<Object>} - l'offre avec les informations de l'organisation
+   * @throws {Error} - Si l'offre n'existe pas
+   */
   async getOfferById(id) {
     try {
-      return await offerService.offerExists(id);
+      const [offerResult] = await pool.query(
+        `
+      SELECT 
+        j.id AS jobSheetId, 
+        j.title, 
+        j.positionStatus,
+        j.manager,
+        j.jobType,
+        j.location, 
+        j.workRhythm,
+        j.salaryRangeMin,
+        j.salaryRangeMax,
+        j.description,
+        j.organisationSiren,
+        o.id AS offerId, 
+        o.state,
+        o.validityDate,
+        o.indication,
+        o.numberOfRequestedPieces,
+        o.createdAt, 
+        o.updatedAt,
+        org.name AS organisationName,
+        org.type AS organisationType,
+        org.headOffice AS organisationHeadOffice
+      FROM offers o
+      LEFT JOIN job_sheets j ON o.jobSheetId = j.id
+      LEFT JOIN organisations org ON j.organisationSiren = org.siren
+      WHERE o.id = ? AND o.state = 'publiée'
+    `,
+        [id],
+      );
+
+      if (offerResult.length === 0) {
+        throw new Error("Offer not found or not published");
+      }
+
+      return offerResult[0];
     } catch (error) {
       throw error;
     }

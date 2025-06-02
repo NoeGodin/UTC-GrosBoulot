@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS job_sheets (
 CREATE TABLE IF NOT EXISTS offers (
     id INT AUTO_INCREMENT PRIMARY KEY,
     jobSheetId INT NOT NULL,
-    state ENUM('non publiée', 'publiée') NOT NULL,
+    state ENUM('non publiée', 'publiée', 'expirée') NOT NULL,
     validityDate DATE NOT NULL,
     indication VARCHAR(255) NOT NULL,
     numberOfRequestedPieces INT NOT NULL,

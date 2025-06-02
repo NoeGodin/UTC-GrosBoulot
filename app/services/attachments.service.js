@@ -86,24 +86,9 @@ const attachmentService = {
    * @param {Object} file - Fichier téléchargé
    * @returns {Promise<Object>} Pièce jointe créée
    */
-  async createAttachment(attachmentData, file) {
-    const { emailUser, offerId } = attachmentData;
-
-    const requiredFields = ["emailUser", "offerId"];
-
-    const missingFields = checkProperties(attachmentData, requiredFields);
-    if (missingFields) {
-      throw new Error(
-        `Missing required field${missingFields.length > 1 ? "s" : ""}: ${listToString(missingFields)}`,
-      );
-    }
-
-    if (!file) {
-      throw new Error("No file uploaded");
-    }
-
+  async createAttachment(emailUser, offerId, file) {
     try {
-      await userService.userExists(emailUser);
+      const user = await userService.userExists(emailUser);
       await offerService.offerExists(offerId);
 
       const candidacyCheck = await candidacyService.candidacyExists(emailUser, offerId);
@@ -111,11 +96,12 @@ const attachmentService = {
         throw Error("Candidacy does not exists.")
       }
 
-      const filePath = file.path;
-
+      console.log(file)
+      //const userName = makeHtmlId(user.lastName) + "_" + makeHtmlId(user.firstName);
+      //const attachmentName = file.fieldname + (userName !== "_")? userName : emailUser;
       const [result] = await pool.query(
         "INSERT INTO attachements (emailUser, offerId, path, name) VALUES (?, ?, ?, ?)",
-        [emailUser, offerId, filePath, file.originalname],
+        [emailUser, offerId, file.path, file.originalname],
       );
 
       return await this.getAttachmentById(result.insertId);

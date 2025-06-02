@@ -9,13 +9,17 @@ import {
   checkJobSheetOrganisationAccess,
   checkOfferUpdateAccess,
 } from "../middlewares/granular/offer.middleware.js";
+import { jobSheetService } from "../services/jobsheet.service.js";
+import { organisationService } from "../services/organisation.service.js";
 
 const router = Router();
 
 // Gérer les erreurs de manière cohérente
 const handleErrors = (res, error) => {
   const status = error.message.includes("not found") ? 404 : 400;
-  return res.status(status).render("error", { code: status, message: error.message });
+  return res
+    .status(status)
+    .render("error", { code: status, message: error.message });
 };
 
 /**
@@ -30,27 +34,77 @@ const handleErrors = (res, error) => {
  */
 router.get("/", authMiddleware, async (req, res) => {
   try {
+    const organisationSiren = req.user.recruiterOrganisationSiren;
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
 
-    console.log(req.user)
+    const result = organisationSiren
+      ? await offerService.getOffersByOrganisation(
+          req.user.recruiterOrganisationSiren,
+          page,
+          limit,
+          search,
+        )
+      : await offerService.getAllOffers(page, limit, search);
 
-    const result = (req.user.recruiterOrganisationSiren) ? 
-      await offerService.getOffersByOrganisation(req.user.recruiterOrganisationSiren, page, limit, search):
-      await offerService.getAllOffers(page, limit, search);
+    console.log(result.offers[0])
 
     res.render("011-NORMAL-offres", {
       offers: result.offers || [],
       title: "Nos Offres",
-      userType: (req.user.recruiterOrganisationSiren) ? "recruteur" : "normal",
+      userType: req.user.recruiterOrganisationSiren ? "recruteur" : "normal",
       currentPage: result.currentPage,
       totalPages: result.totalPages,
       search: result.search,
+      limit: limit, // Ajouter la limite dans les données du template
     });
   } catch (error) {
     console.error("Error fetching offers:", error);
-    res.status(500).render("error", {code: 500, message: "Database error occurred" });
+    res
+      .status(500)
+      .render("error", { code: 500, message: "Database error occurred" });
+  }
+});
+
+/**
+ * @swagger
+ * /offer/form:
+ *   get:
+ *     summary: Affiche le formulaire de création d'une offre
+ *     tags: [Offres]
+ *     responses:
+ *       200:
+ *         description: Formulaire de création d'offre
+ *       401:
+ *         description: Non authentifié
+ *       403:
+ *         description: Non autorisé - Vous devez être un recruteur
+ */
+router.get("/form", authMiddleware, checkRecruiterAccess, async (req, res) => {
+  try {
+    const organisationSiren = req.user.recruiterOrganisationSiren;
+
+    if (!organisationSiren) {
+      return res.status(403).json({
+        message:
+          "Vous devez être associé à une organisation pour créer une offre",
+      });
+    }
+
+    const jobSheets =
+      await jobSheetService.getJobSheetsByOrganisation(organisationSiren);
+
+    res.render("015-RECRUTEUR-poster_une_offre", {
+      title: "Poster une offre",
+      userType: "recruteur",
+      jobSheets: jobSheets,
+    });
+  } catch (error) {
+    console.error("Error loading offer form:", error);
+    res.status(500).json({
+      message: "Une erreur est survenue lors du chargement du formulaire",
+    });
   }
 });
 
@@ -86,6 +140,11 @@ router.get("/", authMiddleware, async (req, res) => {
  *         schema:
  *           type: string
  *         description: Terme de recherche (recherche dans le titre, la localisation et la description)
+ *       - in: query
+ *         name: showExpired
+ *         schema:
+ *           type: string
+ *         description: Afficher les offres expirées ('on' pour afficher)
  *     responses:
  *       200:
  *         description: Liste paginée des offres de l'organisation
@@ -104,29 +163,36 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
     const search = req.query.search || "";
 
     const isAdmin = req.user.isAdmin;
-    const isOwnOrganisation = req.isOwnOrganisation;
+    const isOwnOrganisation = req.recruiterOrganisationSiren === siren;
 
     const result = await offerService.getOffersByOrganisation(
       siren,
       page,
       limit,
       search,
+      false,
     );
 
     if (isAdmin || isOwnOrganisation) {
-      //TODO : vue admin / recruteur
+      res.render("007-NORMAL-offres_organisation", {
+        title: "Poster une offre",
+        userType: "recruteur",
+        jobSheets: jobSheets,
+      });
     }
     //TODO : vue user
     res.json(result);
   } catch (error) {
     if (error.message === "Organisation not found") {
-      return res.status(404).render("error", {code:404, message: error.message });
+      return res
+        .status(404)
+        .render("error", { code: 404, message: error.message });
     }
     console.error(
       "Erreur lors de la récupération des offres par organisation:",
       error,
     );
-    res.status(500).render("error", {code:500, message: "Erreur serveur" });
+    res.status(500).render("error", { code: 500, message: "Erreur serveur" });
   }
 });
 
@@ -153,7 +219,11 @@ router.get("/:id", authMiddleware, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const offer = await offerService.getOfferById(id);
-    res.render("010-NORMAL-details_offres", {offer: offer});
+    return res.render("010-NORMAL-details_offres", {
+      offer: offer || {},
+      title: "Nos Offres",
+      userType: "normal",
+    });
   } catch (error) {
     handleErrors(res, error);
   }
@@ -179,8 +249,8 @@ router.get("/:id", authMiddleware, async (req, res) => {
  *                 type: integer
  *               state:
  *                 type: string
- *                 enum: ["non publiée", "publiée", "expirée"]
- *                 description: Statut de l'offre (valeurs autorisées définies par l'enum offer_state)
+ *                 enum: ["non publiée", "publiée"]
+ *                 description: Statut de l'offre
  *               validityDate:
  *                 type: string
  *                 format: date
@@ -241,7 +311,7 @@ router.post(
  *                 type: integer
  *               state:
  *                 type: string
- *                 enum: ["non publiée", "publiée", "expirée"]
+ *                 enum: ["non publiée", "publiée"]
  *               validityDate:
  *                 type: string
  *                 format: date

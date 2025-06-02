@@ -20,7 +20,7 @@ const userService = {
       SELECT * FROM users
     `;
 
-      const searchFields = ["email", "firstName", "lastName", "role"];
+      const searchFields = ["email", "firstName", "lastName"];
 
       const result = await paginateQuery({
         baseQuery,
@@ -31,7 +31,11 @@ const userService = {
 
       return {
         users: result.data,
-        pagination: result.pagination,
+        total: result.pagination.total,
+        totalPages: result.pagination.totalPages,
+        currentPage: result.pagination.page,
+        limit: result.pagination.limit,
+        search,
       };
     } catch (error) {
       console.error("Erreur de récupération des utilisateurs :", error);
@@ -59,8 +63,13 @@ const userService = {
         return { success: false, message: "Mot de passe incorrect" };
       }
 
-      const token = generateToken(user);
-      const { password: removedPassword, isAdmin, recruiterOrganisationSiren, ...userWithoutPassword } = user;
+      const token = await generateToken(user);
+      const {
+        password: removedPassword,
+        isAdmin,
+        recruiterOrganisationSiren,
+        ...userWithoutPassword
+      } = user;
       return {
         success: true,
         token,

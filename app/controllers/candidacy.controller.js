@@ -1,8 +1,11 @@
 "use strict";
 
+import url from "url";
 import { Router } from "express";
+import multer from "multer";
 import { candidacyService } from "../services/candidacy.service.js";
 import { offerService } from "../services/offer.service.js";
+import { attachmentService } from "../services/attachments.service.js";
 import {
   authMiddleware,
   adminAuthMiddleware,
@@ -12,97 +15,90 @@ import {
   checkCandidacyAccess,
   checkUserCandidaciesAccess,
 } from "../middlewares/granular/candidacy.middleware.js";
+import {
+  configureMultipleUploads,
+  handleUploadError,
+  asyncUpload,
+} from "../utils/file.js";
+import {
+  standardHandleErrors
+} from "../utils/helpers.js";
 
 const router = Router();
+const uploadMid = multer({ dest: 'uploads/' });
 
-// Gérer les erreurs de manière cohérente
-const handleErrors = (res, error) => {
-  const status = error.message.includes("not found") ? 404 : 400;
-  return res.status(status).json({ message: error.message });
-};
-
-/**
- * @swagger
- * /candidacy:
- *   get:
- *     summary: Récupère toutes les candidatures (admin seulement)
- *     tags: [Candidatures]
- *     security:
- *       - BearerAuth: []
- *     responses:
- *       200:
- *         description: Liste des candidatures
- *       401:
- *         description: Non authentifié
- *       403:
- *         description: Non autorisé - Droits d'administrateur requis
- */
-router.get("/", adminAuthMiddleware, async (req, res) => {
+router.get("/view/:email/:offerId", authMiddleware, checkCandidacyAccess, async (req, res) => {
   try {
+    const email = req.params.email;
+    const offerId = req.params.offerId;
+    const [candidacy, offer] = await Promise.all(
+      [candidacyService.getCandidacy(email, offerId), offerService.getOfferById(offerId)]
+    );
 
+    console.log(candidacy)
+
+    if (!candidacy)
+      throw Error("Pas de candidature pour cette offre.");
+
+    res.status(200).render("008-2-NORMAL-candidacy_view", {
+      email: email,
+      offerId: offerId,
+      offer: offer,
+      attachments : candidacy.attachments,
+      errorMessage: null
+    });
+  } catch (error) {
+    standardHandleErrors(res, error);
+  }
+});
+
+router.get("/form", authMiddleware, async (req, res) => {
+  try {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
+    const success = req.query.success || null;
 
     const result = await candidacyService.getCandidaciesByUserPaginated(
       req.user.email,
       page,
       limit,
-      search
+      search,
     );
 
-    res.render("009-NORMAL-mes_candidatures",
-      {
-        candidacies: result.candidacies,
-        currentPage: result.currentPage,
-        totalPages: result.totalPages,
-        search: result.search,
-      });
+    res.render("009-NORMAL-mes_candidatures", {
+      email: req.user.email,
+      candidacies: result.candidacies,
+      currentPage: result.currentPage,
+      totalPages: result.totalPages,
+      search: result.search,
+      success: success,
+    });
   } catch (error) {
-    res.status(500).render("error", { message: "Database error occurred" });
+    standardHandleErrors(res, error);
   }
 });
 
-/**
- * @swagger
- * /candidacy/user/{email}:
- *   get:
- *     summary: Récupère toutes les candidatures d'un utilisateur (utilisateur spécifique ou admin seulement)
- *     tags: [Candidatures]
- *     security:
- *       - BearerAuth: []
- *     parameters:
- *       - in: path
- *         name: email
- *         required: true
- *         schema:
- *           type: string
- *         description: Email de l'utilisateur
- *     responses:
- *       200:
- *         description: Liste des candidatures de l'utilisateur
- *       401:
- *         description: Non authentifié
- *       403:
- *         description: Non autorisé - Accès refusé
- *       404:
- *         description: Utilisateur non trouvé
- */
-router.get(
-  "/user/:email",
-  authMiddleware,
-  checkUserCandidaciesAccess,
-  async (req, res) => {
-    try {
-      const requestedEmail = req.params.email;
-      const candidacies =
-        await candidacyService.getCandidaciesByUser(requestedEmail);
-      res.json(candidacies);
-    } catch (error) {
-      handleErrors(res, error);
-    }
-  },
-);
+router.get("/form/:offerId", authMiddleware, async (req, res) => {
+  try {
+    const email = req.user.email;
+    const id = Number(req.params.offerId);
+    const offer = await offerService.getOfferById(id);
+    const candidacy = await candidacyService.getCandidacy(email, id);
+    if (candidacy)
+      res.redirect("/candidacy/view/" + email + "/" + id);
+
+    res.render("008-1-NORMAL-candidacy_form", {
+      offer: offer,
+      errorMessage: null,
+    });
+  } catch (error) {
+    res.render("008-1-NORMAL-candidacy_form", {
+      offer: {},
+      errorMessage: error.message,
+    });
+  }
+});
 
 /**
  * @swagger
@@ -139,16 +135,16 @@ router.get(
       const candidacies = await candidacyService.getCandidaciesByOffer(offerId);
       res.json(candidacies);
     } catch (error) {
-      handleErrors(res, error);
+      standardHandleErrors(res, error);
     }
   },
 );
 
 /**
  * @swagger
- * /candidacy/{email}/{offerId}:
- *   get:
- *     summary: Récupère une candidature spécifique avec ses pièces jointes associées (utilisateur concerné, recruteurs de l'organisation ou admin seulement)
+ * /candidacy/delete/{email}/{offerId}:
+ *   post:
+ *     summary: Supprime une candidature (utilisateur concerné, recruteurs de l'organisation ou admin seulement)
  *     tags: [Candidatures]
  *     security:
  *       - BearerAuth: []
@@ -167,7 +163,7 @@ router.get(
  *         description: ID de l'offre
  *     responses:
  *       200:
- *         description: Détails de la candidature incluant les pièces jointes, les détails de l'offre et de l'utilisateur
+ *         description: Candidature supprimée avec succès
  *       401:
  *         description: Non authentifié
  *       403:
@@ -175,42 +171,26 @@ router.get(
  *       404:
  *         description: Candidature non trouvée
  */
-router.get(
-  "/:email/:offerId",
+router.post(
+  "/delete/:email/:offerId",
   authMiddleware,
   checkCandidacyAccess,
   async (req, res) => {
     try {
       const candidateEmail = req.params.email;
       const offerId = Number(req.params.offerId);
-      const candidacy = await candidacyService.getCandidacy(
-        candidateEmail,
-        offerId,
-      );
-      res.json(candidacy);
+      await candidacyService.deleteCandidacy(candidateEmail, offerId);
+      res.redirect(url.format({
+        pathname: "/candidacy/form",
+        query: {
+          success: "La candidature a bien été supprimé."
+        }
+      }));
     } catch (error) {
-      handleErrors(res, error);
+      standardHandleErrors(res, error);
     }
   },
 );
-
-router.get("/form", authMiddleware, async (req, res) => {
-  try {
-    const email = req.user.email;
-    const id = Number(req.query.offerId);
-    const offer = await offerService.getOfferById(id);
-    const candidacy = await candidacyService.getCandidacy(email, id);
-    res.render("008-NORMAL-candidacy", 
-      {
-        offer : offer,
-        is_draft : !candidacy || candidacy.status === "brouillon",
-        errorMessage: null
-      }
-    );
-  } catch (error) {
-    res.render("008-NORMAL-candidacy", {offer : offer, errorMessage: error.message})
-  }
-});
 
 /**
  * @swagger
@@ -244,19 +224,37 @@ router.get("/form", authMiddleware, async (req, res) => {
  *       404:
  *         description: Utilisateur ou offre non trouvé
  */
-router.post("/", authMiddleware, async (req, res) => {
+router.post("/", authMiddleware, uploadMid.any(), async (req, res) => {
   try {
     const userEmail = req.user.email;
-    const candidacyData = {
-      ...req.body,
-      email: userEmail,
-      status: req.body.status || "en attente",
-    };
+    const offerId = Number(req.body.offerId);
+    const files = req.files;
 
-    const newCandidacy = await candidacyService.createCandidacy(candidacyData);
-    res.status(201).json(newCandidacy);
+    const offer = await offerService.getOfferById(offerId);
+
+    const newCandidacy = await candidacyService.createCandidacy({
+      email: userEmail,
+      offerId,
+      status: "en attente",
+    });
+
+    const attachements = await Promise.all(files.map((f) =>
+      attachmentService.createAttachment(userEmail, offerId, f)
+    ));
+
+    res.status(200).render("008-2-NORMAL-candidacy_view", {
+      email: userEmail,
+      offerId: offerId,
+      offer: offer,
+      attachments : attachements,
+      errorMessage: null
+    });
   } catch (error) {
-    res.render("008-NORMAL-candidacy", {offer : offer, errorMessage: error.message})
+    console.log("rror" + error)
+    return res.status(500).render("008-1-NORMAL-candidacy_form", {
+      offer: offer,
+      errorMessage: error.message,
+    });
   }
 });
 
@@ -320,54 +318,7 @@ router.put(
       );
       res.json(updatedCandidacy);
     } catch (error) {
-      handleErrors(res, error);
-    }
-  },
-);
-
-/**
- * @swagger
- * /candidacy/{email}/{offerId}:
- *   delete:
- *     summary: Supprime une candidature (utilisateur concerné, recruteurs de l'organisation ou admin seulement)
- *     tags: [Candidatures]
- *     security:
- *       - BearerAuth: []
- *     parameters:
- *       - in: path
- *         name: email
- *         required: true
- *         schema:
- *           type: string
- *         description: Email de l'utilisateur
- *       - in: path
- *         name: offerId
- *         required: true
- *         schema:
- *           type: integer
- *         description: ID de l'offre
- *     responses:
- *       200:
- *         description: Candidature supprimée avec succès
- *       401:
- *         description: Non authentifié
- *       403:
- *         description: Non autorisé - Accès refusé
- *       404:
- *         description: Candidature non trouvée
- */
-router.delete(
-  "/:email/:offerId",
-  authMiddleware,
-  checkCandidacyAccess,
-  async (req, res) => {
-    try {
-      const candidateEmail = req.params.email;
-      const offerId = Number(req.params.offerId);
-      await candidacyService.deleteCandidacy(candidateEmail, offerId);
-      res.json({ message: "Candidature deleted successfully" });
-    } catch (error) {
-      handleErrors(res, error);
+      standardHandleErrors(res, error);
     }
   },
 );

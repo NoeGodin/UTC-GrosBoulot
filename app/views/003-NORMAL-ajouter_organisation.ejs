@@ -11,36 +11,50 @@
 </head>
 
 <body>
-   <%- include('header', { userType: 'normal' }) %>
+    <%- include('header', { userType: 'normal' }) %>
     <main>
-        <h1>Demande de création d'entreprise</h1>
-        <% if (errorMessage) {%>
-            <p class="alert alert-danger mx-4"> <%= errorMessage %> </p>
-        <%  }%>
-        <form class="container-md register-form mt-3" method="POST" action="/request-organisation">
-            <div>
-                <label for="siren" class="form-label">Siren</label>
-                <input type="text" class="form-control" id="siren" name="siren" type="text" pattern="[0-9]{9}" placeholder="999999999" required>
+        <div>
+            <h1>Demande de création d'entreprise</h1>
+
+            <% if (errorMessage) {%>
+                <div class="alert alert-danger"> <%= errorMessage %> </div>
+            <%  }%>
+
+            <div class="form-container">
+                <form method="POST" action="/request-organisation">
+                    <div class="form-fields-container">
+                        <div class="form-group">
+                            <label for="siren" class="form-label">Siren</label>
+                            <input type="text" class="form-control" id="siren" name="siren" pattern="[0-9]{9}" placeholder="1203901302" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="type" class="form-label">Type</label>
+                            <select class="form-select" id="type" name="type" required>
+                                <option value="association" selected>Association</option>
+                                <option value="Eurl">EURL</option>
+                                <option value="Sarl">SARL</option>
+                                <option value="SASU">SASU</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="name" class="form-label">Nom</label>
+                            <input type="text" class="form-control" id="name" name="name" placeholder="Lounis Corp" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="headOffice" class="form-label">Siège social</label>
+                            <input type="text" class="form-control" id="headOffice" name="headOffice" placeholder="47 rue de la Boétie Paris 75008" required>
+                        </div>
+                    </div>
+
+                    <div class="action-button-container">
+                        <button type="submit" class="btn btn-primary">Envoyer</button>
+                    </div>
+                </form>
             </div>
-            <div>
-                <label for="type" class="form-label">Type</label>
-                <select class="form-select" name="org-type" id="org-type" name="type" required>
-                    <option value="association">association</option>
-                    <option value="Eurl">Eurl</option>
-                    <option value="Sarl">Sarl</option>
-                    <option value="SASU">SASU</option>
-                </select>
-            </div>
-            <div>
-                <label for="name" class="form-label">Nom</label>
-                <input type="text" class="form-control" id="Nom" name="name" required>
-            </div>
-            <div>
-                <label for="headOffice" class="form-label">Siège social</label>
-                <input type="address" class="form-control" id="siege-social" name="headOffice" required>
-            </div>
-            <button type="submit" class="btn btn-primary submit-button">Envoyer</button>
-        </form>
+        </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
 </body>

@@ -10,6 +10,8 @@ import {
   checkNotRecruiter,
   checkCanRequestRecruiter,
 } from "../middlewares/granular/request_recruiter.middleware.js";
+import { organisationService } from "../services/organisation.service.js";
+import { standardHandleErrors } from "../utils/helpers.js";
 
 const router = Router();
 
@@ -59,45 +61,19 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
       search,
     });
 
-    res.json(result);
+    console.log(result.requests[0])
+
+    res.render("021-BACKOFFICE-recruiters", {
+      requests: result.requests || [],
+      currentPage: result.currentPage,
+      totalPages: result.totalPages,
+      search: result.search,
+      limit: limit,
+    });
   } catch (error) {
     res
       .status(500)
       .json({ message: "Database error occurred", error: error.message });
-  }
-});
-
-/**
- * @swagger
- * /request-recruiter/can-request:
- *   get:
- *     summary: Vérifie si l'utilisateur connecté peut faire une demande de recruteur
- *     tags: [Demandes de recruteur]
- *     security:
- *       - BearerAuth: []
- *     responses:
- *       200:
- *         description: Résultat de la vérification
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 canRequest:
- *                   type: boolean
- *                   description: Indique si l'utilisateur peut faire une demande
- *       401:
- *         description: Non authentifié
- */
-router.get("/can-request", authMiddleware, async (req, res) => {
-  try {
-    const userEmail = req.user.email;
-    const canRequest =
-      await requestRecruiterService.canUserRequestToBeRecruiter(userEmail);
-    res.json({ canRequest });
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 500;
-    return res.status(status).json({ message: error.message });
   }
 });
 
@@ -107,8 +83,14 @@ router.get(
   checkNotRecruiter,
   checkCanRequestRecruiter,
   async (req, res) => {
-    res.render("004-NORMAL-devenir_recruteur", {errorMessage:  null});
-});
+    const organisations = await organisationService.getAllOrganisations();
+    res.render("004-NORMAL-devenir_recruteur", {
+      success: null,
+      error: null,
+      organisations: organisations,
+    });
+  },
+);
 
 /**
  * @swagger
@@ -157,7 +139,11 @@ router.post(
 
       const newRequest =
         await requestRecruiterService.createRequestRecruiter(requestData);
-      res.status(201).json(newRequest);
+      res.status().json(newRequest);
+      res.status(201).render("004-NORMAL-devenir_recruteur", {
+        success: `Vous avez demandé à devenir recruteur pour ${newRequest.organisationName}.`,
+        error: null,
+      });
     } catch (error) {
       let status = 400;
       if (error.message.includes("already exists")) {
@@ -165,15 +151,17 @@ router.post(
       } else if (error.message.includes("not found")) {
         status = 404;
       }
-      res.status(status).render("004-NORMAL-devenir_recruteur", { errorMessage: error.message });
+      res.status(status).render("004-NORMAL-devenir_recruteur", {
+        error: error.message,
+      });
     }
   },
 );
 
 /**
  * @swagger
- * /request-recruiter/{email}/{organisationSiren}/status:
- *   put:
+ * /request-recruiter/status/{email}/{organisationSiren}/:
+ *   post:
  *     summary: Met à jour le statut d'une demande de recruteur (admin seulement)
  *     tags: [Demandes de recruteur]
  *     security:
@@ -215,18 +203,14 @@ router.post(
  *       404:
  *         description: Demande de recruteur non trouvée
  */
-router.put(
-  "/:email/:organisationSiren/status",
+router.post(
+  "/status/:email/:organisationSiren",
   adminAuthMiddleware,
   async (req, res) => {
     try {
       const email = req.params.email;
       const organisationSiren = Number(req.params.organisationSiren);
       const { status } = req.body;
-
-      if (!status) {
-        return res.status(400).json({ message: "Status is required" });
-      }
 
       const updatedRequest =
         await requestRecruiterService.updateRequestRecruiterStatus(
@@ -235,15 +219,10 @@ router.put(
           status,
         );
 
-      res.json(updatedRequest);
+      //res.json(updatedRequest);
+      res.redirect("/request-recruiter");
     } catch (error) {
-      let status = 400;
-      if (error.message.includes("not found")) {
-        status = 404;
-      } else if (error.message.includes("Invalid status")) {
-        status = 400;
-      }
-      return res.status(status).json({ message: error.message });
+      standardHandleErrors(res, error);
     }
   },
 );

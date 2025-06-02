@@ -32,12 +32,21 @@ const requestOrganisationService = {
         "ro.siren",
       ];
 
-      return await paginateQuery({
+      const result = await paginateQuery({
         baseQuery,
         searchFields,
         params: { page, limit, search },
         orderBy: "ro.createdAt DESC",
       });
+
+      return {
+        requests: result.data,
+        total: result.pagination.total,
+        totalPages: result.pagination.totalPages,
+        currentPage: result.pagination.page,
+        limit: result.pagination.limit,
+        search
+      }
     } catch (error) {
       throw error;
     }

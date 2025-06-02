@@ -2,9 +2,12 @@
 
 import { Router } from "express";
 import { userService } from "../services/user.service.js";
-import { configureTokenCookie } from "../utils/auth.js";
-import { adminAuthMiddleware } from "../middlewares/auth.middleware.js";
+import {
+  adminAuthMiddleware,
+  authMiddleware,
+} from "../middlewares/auth.middleware.js";
 import { emailService } from "../services/mail.service.js";
+import { standardHandleErrors } from "../utils/helpers.js";
 
 const router = Router();
 
@@ -48,11 +51,71 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
 
-    const users = await userService.getAllUsers(page, limit, search);
-    res.json(users);
+    const result = await userService.getAllUsers(page, limit, search);
+    res.render("016-BACKOFFICE-utilisateurs", {
+      users: result.users || [],
+      currentPage: result.currentPage,
+      totalPages: result.totalPages,
+      search: result.search,
+      limit: limit,
+    });
   } catch (error) {
-    console.error("Erreur dans la route des utilisateurs:", error);
-    res.status(500).json({ message: "Erreur de base de données" });
+    standardHandleErrors(res, error);
+  }
+});
+
+/**
+ * @swagger
+ * /user/profile:
+ *   get:
+ *     summary: Affiche la page de profil de l'utilisateur connecté
+ *     tags: [Utilisateurs]
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: Page de profil de l'utilisateur
+ *       401:
+ *         description: Non autorisé
+ */
+router.get("/profile", authMiddleware, async (req, res) => {
+  try {
+    const user = await userService.getUserByEmail(req.user.email);
+    res.render("006-NORMAL-mon_compte", { user });
+  } catch (error) {
+    console.error("Erreur lors de l'affichage du profil:", error);
+    res.status(500).render("006-NORMAL-mon_compte", {
+      error: "Erreur lors du chargement du profil",
+      user: req.user,
+    });
+  }
+});
+
+/**
+ * Route pour mettre à jour le profil utilisateur depuis la vue
+ */
+router.post("/profile/update", authMiddleware, async (req, res) => {
+  try {
+    const { email } = req.user;
+
+    const updatedUser = await userService.updateUser(email, {
+      firstName: req.body.firstName,
+      lastName: req.body.lastName,
+      mobile: req.body.mobile,
+    });
+
+    res.render("006-NORMAL-mon_compte", {
+      user: updatedUser,
+      success: "Profil mis à jour avec succès",
+    });
+  } catch (error) {
+    console.error("Erreur lors de la mise à jour du profil:", error);
+
+    const user = await userService.getUserByEmail(req.user.email);
+    res.render("006-NORMAL-mon_compte", {
+      user: user,
+      error: "Erreur lors de la mise à jour du profil",
+    });
   }
 });
 
@@ -149,7 +212,7 @@ router.put("/:email", adminAuthMiddleware, async (req, res) => {
 
 /**
  * @swagger
- * /user/{email}:
+ * /user/delete/{email}:
  *   delete:
  *     summary: Supprime un utilisateur
  *     tags: [Utilisateurs]
@@ -170,7 +233,7 @@ router.put("/:email", adminAuthMiddleware, async (req, res) => {
  *       404:
  *         description: Utilisateur non trouvé
  */
-router.delete("/:email", adminAuthMiddleware, async (req, res) => {
+router.post("/delete/:email/", adminAuthMiddleware, async (req, res) => {
   try {
     await userService.deleteUser(req.params.email);
     res.json({ message: "Utilisateur supprimé avec succès" });
@@ -182,7 +245,7 @@ router.delete("/:email", adminAuthMiddleware, async (req, res) => {
 
 /**
  * @swagger
- * /user/{email}/promote-admin:
+ * /user/promote-admin/{email}:
  *   put:
  *     summary: Promouvoir un utilisateur au rang d'administrateur (admin seulement)
  *     tags: [Utilisateurs]
@@ -207,8 +270,9 @@ router.delete("/:email", adminAuthMiddleware, async (req, res) => {
  *       404:
  *         description: Utilisateur non trouvé
  */
-router.put("/:email/promote-admin", adminAuthMiddleware, async (req, res) => {
+router.post("/promote-admin/:email/", adminAuthMiddleware, async (req, res) => {
   try {
+    console.log("We here boy")
     const { email } = req.params;
 
     const updatedUser = await userService.updateUser(email, {
