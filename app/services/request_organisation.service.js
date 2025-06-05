@@ -19,10 +19,9 @@ const requestOrganisationService = {
   async getAllRequestOrganisations({ page, limit, search }) {
     try {
       const baseQuery = `
-      SELECT ro.*, u.firstName, u.lastName, u.email, o.name as organisationName
+      SELECT ro.*, u.firstName, u.lastName, u.email, ro.name as organisationName
       FROM request_organisation ro
       JOIN users u ON ro.requester = u.email
-      JOIN organisations o ON ro.siren = o.siren
     `;
 
       const searchFields = [
@@ -98,9 +97,9 @@ const requestOrganisationService = {
       if (userCheck.recruiterOrganisationSiren) {
         throw new Error("User is already a recruiter for an organization");
       }
-      await organisationService.organisationExists(siren);
 
-      // deja demande ?
+      await organisationService.organisationExists(siren, true);
+
       const [requestCheck] = await pool.query(
         "SELECT * FROM request_organisation WHERE siren = ?",
         [siren],
