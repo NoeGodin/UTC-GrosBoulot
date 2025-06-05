@@ -19,9 +19,10 @@ const requestOrganisationService = {
   async getAllRequestOrganisations({ page, limit, search }) {
     try {
       const baseQuery = `
-      SELECT ro.*, u.firstName, u.lastName, u.email
+      SELECT ro.*, u.firstName, u.lastName, u.email, o.name as organisationName
       FROM request_organisation ro
       JOIN users u ON ro.requester = u.email
+      JOIN organisations o ON ro.siren = o.siren
     `;
 
       const searchFields = [
@@ -45,8 +46,8 @@ const requestOrganisationService = {
         totalPages: result.pagination.totalPages,
         currentPage: result.pagination.page,
         limit: result.pagination.limit,
-        search
-      }
+        search,
+      };
     } catch (error) {
       throw error;
     }

@@ -60,8 +60,6 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
       search,
     });
 
-    console.log(result.requests[0])
-
     res.render("020-BACKOFFICE-organisations", {
       requests: result.requests || [],
       currentPage: result.currentPage,
@@ -231,7 +229,7 @@ router.post("/:siren/status", adminAuthMiddleware, async (req, res) => {
     const { status } = req.body;
 
     if (!status) {
-      standardHandleErrors(res, {message: "Status is required."});
+      standardHandleErrors(res, { message: "Status is required." });
       return;
     }
 
