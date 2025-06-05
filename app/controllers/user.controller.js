@@ -371,10 +371,9 @@ router.post("/:email", adminAuthMiddleware, async (req, res) => {
 router.post("/delete/:email/", adminAuthMiddleware, async (req, res) => {
   try {
     await userService.deleteUser(req.params.email);
-    res.json({ message: "Utilisateur supprimé avec succès" });
+    res.redirect("/user");
   } catch (error) {
-    const status = error.message.includes("non trouvé") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
+    standardHandleErrors(res, error);
   }
 });
 
@@ -481,13 +480,9 @@ router.post("/promote-admin/:email/", adminAuthMiddleware, async (req, res) => {
     await emailService.sendAdminRightValidatedMail({
       email: email,
     });
-    res.json({
-      message: "Utilisateur promu administrateur avec succès",
-      user: updatedUser,
-    });
+    res.redirect("/user");
   } catch (error) {
-    const status = error.message.includes("non trouvé") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
+    standardHandleErrors(res, error);
   }
 });
 
