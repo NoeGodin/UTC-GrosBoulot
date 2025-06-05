@@ -44,3 +44,16 @@ export const standardHandleErrors = (res, error) => {
   const status = error.message.includes("not found") ? 404 : 400;
   return res.status(status).render("error", { message: error.message });
 };
+
+export const getUserType = (user) => {
+  if (!user)
+      return "unregistered";
+
+  if (user.isAdmin)
+    return "backoffice";
+
+  if (user.recruiterOrganisationSiren)
+    return "recruteur";
+
+  return "normal";
+};

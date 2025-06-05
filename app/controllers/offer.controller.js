@@ -11,6 +11,7 @@ import {
 } from "../middlewares/granular/offer.middleware.js";
 import { jobSheetService } from "../services/jobsheet.service.js";
 import { organisationService } from "../services/organisation.service.js";
+import { getUserType, standardHandleErrors } from "../utils/helpers.js";
 
 const router = Router();
 
@@ -279,9 +280,7 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
 
-    const isAdmin = req.user.isAdmin;
-    const isOwnOrganisation = req.recruiterOrganisationSiren === siren;
-
+    const organisation = await organisationService.getOrganisationBySiren(siren);
     const result = await offerService.getOffersByOrganisation(
       siren,
       page,
@@ -290,26 +289,28 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
       false,
     );
 
-    if (isAdmin || isOwnOrganisation) {
+/*     if (isAdmin || isOwnOrganisation) {
       res.render("007-NORMAL-offres_organisation", {
         title: "Poster une offre",
         userType: "recruteur",
         jobSheets: jobSheets,
       });
-    }
-    //TODO : vue user
-    res.json(result);
+    } */
+
+    res.render("007-NORMAL-details_organisation", {
+      userType: getUserType(req.user),
+      organisation: organisation,
+      offers: result.offers,
+      total: result.total,
+      totalPages: result.totalPages,
+      currentPage: result.currentPage,
+      limit: result.limit,
+      search: result.search,
+      organisationSiren: result.organisationSiren,
+      showExpired: result.showExpired,
+    });
   } catch (error) {
-    if (error.message === "Organisation not found") {
-      return res
-        .status(404)
-        .render("error", { code: 404, message: error.message });
-    }
-    console.error(
-      "Erreur lors de la récupération des offres par organisation:",
-      error,
-    );
-    res.status(500).render("error", { code: 500, message: "Erreur serveur" });
+    standardHandleErrors(res, error);
   }
 });
 
