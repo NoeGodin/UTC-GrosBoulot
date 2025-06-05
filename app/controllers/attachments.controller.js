@@ -1,6 +1,7 @@
 "use strict";
 
 import { Router } from "express";
+import zip from "express-zip";
 import multer from "multer";
 import { attachmentService } from "../services/attachments.service.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
@@ -9,6 +10,7 @@ import {
   checkAttachmentAccessById,
   checkAttachmentOwnership,
 } from "../middlewares/granular/attachment.middleware.js";
+import { standardHandleErrors } from "../utils/helpers.js";
 
 const router = Router();
 
@@ -145,9 +147,10 @@ router.get(
         userEmail,
         offerId,
       );
-      res.json(attachments);
+
+      res.zip(attachments, `${userEmail}-${offerId}.zip`);
     } catch (error) {
-      handleErrors(res, error);
+      standardHandleErrors(res, error);
     }
   },
 );

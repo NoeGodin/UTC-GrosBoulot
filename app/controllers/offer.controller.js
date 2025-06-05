@@ -12,6 +12,8 @@ import {
 import { jobSheetService } from "../services/jobsheet.service.js";
 import { organisationService } from "../services/organisation.service.js";
 import { getUserType, standardHandleErrors } from "../utils/helpers.js";
+import { candidacyService } from "../services/candidacy.service.js";
+import { userService } from "../services/user.service.js";
 
 const router = Router();
 
@@ -358,11 +360,45 @@ router.get("/:id", authMiddleware, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const offer = await offerService.getOfferById(id);
-    return res.render("010-NORMAL-details_offres", {
-      offer: offer || {},
-      title: "Nos Offres",
-      userType: "normal",
+    const userType = getUserType(req.user);
+
+    if (userType === "normal")
+      return res.render("010-NORMAL-details_offres", {
+        offer: offer || {},
+        title: "Nos Offres",
+        userType: userType,
+      });
+
+    const result = await candidacyService.getCandidaciesByOffer(
+      id,
+      req.params.page || 1,
+      req.params.limit || 10
+    )
+
+    const candidacies = await Promise.all(
+      result.candidacies.map(
+        async (c) => {
+          const user = await userService.getUserByEmail(c.email);
+          return {
+            ...c,
+            firstName: user.firstName,
+            lastName: user.lastName
+          };
+        }
+      )
+    );
+
+    return res.render("012-RECRUTEUR-details_offres", {
+      email: req.user.email,
+      userType: userType,
+      offer,
+      candidacies: candidacies,
+      total: result.pagination.total,
+      totalPages: result.pagination.totalPages,
+      currentPage: result.pagination.page,
+      limit: result.pagination.limit
     });
+
   } catch (error) {
     handleErrors(res, error);
   }
