@@ -91,12 +91,14 @@ const attachmentService = {
       const user = await userService.userExists(emailUser);
       await offerService.offerExists(offerId);
 
-      const candidacyCheck = await candidacyService.candidacyExists(emailUser, offerId);
+      const candidacyCheck = await candidacyService.candidacyExists(
+        emailUser,
+        offerId,
+      );
       if (!candidacyCheck) {
-        throw Error("Candidacy does not exists.")
+        throw Error("Candidacy does not exists.");
       }
 
-      console.log(file)
       //const userName = makeHtmlId(user.lastName) + "_" + makeHtmlId(user.firstName);
       //const attachmentName = file.fieldname + (userName !== "_")? userName : emailUser;
       const [result] = await pool.query(
