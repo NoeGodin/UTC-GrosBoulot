@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gros Boulot - Mon Compte</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <%- include('header', { userType: 'backoffice' }) %>
+    <main>
+        <h1>Modifier un utilisateur</h1>
+        <div class="container d-grid gap-3">
+            <div class="col-lg-10">
+
+                <% if (locals.error) { %>
+                <div class="alert alert-danger" role="alert">
+                    <%= error %>
+                </div>
+                <% } %>
+
+                <% if (locals.success) { %>
+                <div class="alert alert-success" role="alert">
+                    <%= success %>
+                </div>
+                <% } %>
+
+                <div class="row">
+                    <div class="col-md-6">
+                            <div class="justify-content-between align-items-center">
+                                <h5 class="m-4">Informations personnelles</h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="displayMode">
+                                        <div class="p-3 info-item active" data-field="lastName" style="background-color: var(--normal-color); color: white; cursor: pointer;">
+                                            Nom : <%= user.lastName %>
+                                        </div>
+                                        <div class="p-3 border info-item" data-field="firstName" style="cursor: pointer;">
+                                            Prénom : <%= user.firstName %>
+                                        </div>
+                                        <div class="p-3 border info-item" data-field="mobile" style="cursor: pointer;">
+                                            Téléphone : <%= user.mobile %>
+                                        </div>
+                                        <div class="p-3 border info-item" data-field="address" style="cursor: pointer;">
+                                            Adresse : 4 rue de la bohême
+                                        </div>
+                                </div>
+                            </div>
+                    </div>
+
+                    <div class="col-md-6 justify-content-center align-self-center">
+                        <div id="editFormRight" class="m-4" style="display: none;">
+                            <form action="/user/<%= user.email %>" method="POST">
+                                <input type="hidden" name="_method" value="PUT">
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="firstNameRight" class="form-label">Prénom</label>
+                                        <input type="text" class="form-control" id="firstNameRight" name="firstName" value="<%= user.firstName %>" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="lastNameRight" class="form-label">Nom de famille</label>
+                                        <input type="text" class="form-control" id="lastNameRight" name="lastName" value="<%= user.lastName %>" required>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="addressRight" class="form-label">Adresse</label>
+                                        <input type="text" class="form-control" id="addressRight" name="address" value="4 rue de la bohême">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mobileRight" class="form-label">Téléphone</label>
+                                        <input type="tel" class="form-control" id="mobileRight" name="mobile" value="<%= user.mobile %>" pattern="^(?:(?:\+|00)33|0)\s*[1-9](?:[\s.-]*\d{2}){4}$" required>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-center">
+                                    <button type="submit" class="btn btn-success">
+                                        Enregistrer
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="d-flex justify-content-center m-3" id="editBtnContainer">
+                            <button class="btn btn-secondary" id="editBtn">
+                                Modifier les informations
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const editBtn = document.getElementById('editBtn');
+        const editBtnContainer = document.getElementById('editBtnContainer');
+        const editFormRight = document.getElementById('editFormRight');
+        const infoItems = document.querySelectorAll('.info-item');
+        let isEditMode = false;
+
+        editBtn.addEventListener('click', () => {
+            if (!isEditMode) {
+                editBtnContainer.querySelector('button').textContent = 'Fermer';
+                editFormRight.style.display = 'block';
+                isEditMode = true;
+            } else {
+                editBtnContainer.querySelector('button').textContent = 'Modifier mes informations';
+                editFormRight.style.display = 'none';
+                isEditMode = false;
+            }
+        });
+
+        infoItems.forEach(item => {
+            item.addEventListener('click', () => {
+                infoItems.forEach(el => {
+                    el.classList.remove('active');
+                    el.style.backgroundColor = '';
+                    el.style.color = '';
+                    el.className = 'p-3 border info-item';
+                    el.style.cursor = 'pointer';
+                });
+
+                item.classList.add('active');
+                item.classList.remove('bg-light', 'border');
+                item.className = 'p-3 active';
+                item.style.backgroundColor = 'var(--normal-color)';
+                item.style.color = 'white';
+                item.style.cursor = 'pointer';
+
+                const fieldName = item.dataset.field;
+                if (isEditMode) {
+                    const inputField = document.getElementById(fieldName + 'Right');
+                    if (inputField) {
+                        inputField.focus();
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

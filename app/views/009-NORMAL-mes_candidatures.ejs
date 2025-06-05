@@ -49,19 +49,19 @@
             <nav>
                 <ul class="pagination justify-content-center">
                     <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %> <%= totalPages===0 ? 'd-none' : '' %>">
-                        <a class="page-link" href="/candidacy?page=<%= currentPage - 1 %>" aria-label="Précédent">
+                        <a class="page-link" href="/candidacy/form?page=<%= currentPage - 1 %>" aria-label="Précédent">
                             <span aria-hidden="true">&lt;</span>
                         </a>
                     </li>
 
                     <% for(let i = 1; i <= totalPages; i++) { %>
                         <li class="page-item <%= i === currentPage ? 'active' : '' %>">
-                            <a class="page-link" href="/candidacy?page=<%= i %>"><%= i %></a>
+                            <a class="page-link" href="/candidacy/form?page=<%= i %>"><%= i %></a>
                         </li>
                     <% } %>
 
                     <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %> <%= totalPages===0 ? 'd-none' : '' %>">
-                        <a class="page-link" href="/candidacy?page=<%= currentPage + 1 %>" aria-label="Suivant">
+                        <a class="page-link" href="/candidacy/form?page=<%= currentPage + 1 %>" aria-label="Suivant">
                             <span aria-hidden="true">&gt;</span>
                         </a>
                     </li>

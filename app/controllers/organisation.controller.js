@@ -13,10 +13,64 @@ const router = Router();
  * /organisation:
  *   get:
  *     summary: Récupère toutes les organisations
+ *     description: Retourne la liste complète de toutes les organisations enregistrées dans le système
  *     tags: [Organisations]
+ *     security:
+ *       - cookieAuth: []
  *     responses:
  *       200:
- *         description: Liste des organisations
+ *         description: Liste des organisations récupérée avec succès
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   siren:
+ *                     type: integer
+ *                     description: Numéro SIREN unique de l'organisation
+ *                     example: 123456789
+ *                   name:
+ *                     type: string
+ *                     description: Nom officiel de l'organisation
+ *                     example: "ACME Corporation"
+ *                   type:
+ *                     type: string
+ *                     enum: ["association", "Eurl", "Sarl", "SASU"]
+ *                     description: Forme juridique de l'organisation
+ *                     example: "SASU"
+ *                   headOffice:
+ *                     type: string
+ *                     description: Adresse du siège social
+ *                     example: "123 Rue de la Paix, 75001 Paris, France"
+ *                   createdAt:
+ *                     type: string
+ *                     format: date-time
+ *                     description: Date de création de l'organisation
+ *                   updatedAt:
+ *                     type: string
+ *                     format: date-time
+ *                     description: Date de dernière mise à jour
+ *       401:
+ *         description: Non autorisé - Authentification requise
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       500:
+ *         description: Erreur de base de données
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: "Database error occurred"
  */
 router.get("/", authMiddleware, async (req, res) => {
   try {
@@ -32,19 +86,80 @@ router.get("/", authMiddleware, async (req, res) => {
  * /organisation/{siren}:
  *   get:
  *     summary: Récupère une organisation par son SIREN
+ *     description: Retourne les détails d'une organisation spécifique basée sur son numéro SIREN
  *     tags: [Organisations]
+ *     security:
+ *       - cookieAuth: []
  *     parameters:
  *       - in: path
  *         name: siren
  *         required: true
  *         schema:
  *           type: integer
- *         description: SIREN de l'organisation
+ *           minimum: 100000000
+ *           maximum: 999999999
+ *         description: Numéro SIREN de l'organisation (9 chiffres)
+ *         example: 123456789
  *     responses:
  *       200:
- *         description: Détails de l'organisation
+ *         description: Détails de l'organisation récupérés avec succès
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 siren:
+ *                   type: integer
+ *                   description: Numéro SIREN unique de l'organisation
+ *                   example: 123456789
+ *                 name:
+ *                   type: string
+ *                   description: Nom officiel de l'organisation
+ *                   example: "ACME Corporation"
+ *                 type:
+ *                   type: string
+ *                   enum: ["association", "Eurl", "Sarl", "SASU"]
+ *                   description: Forme juridique de l'organisation
+ *                   example: "SASU"
+ *                 headOffice:
+ *                   type: string
+ *                   description: Adresse du siège social
+ *                   example: "123 Rue de la Paix, 75001 Paris, France"
+ *                 createdAt:
+ *                   type: string
+ *                   format: date-time
+ *                   description: Date de création de l'organisation
+ *                 updatedAt:
+ *                   type: string
+ *                   format: date-time
+ *                   description: Date de dernière mise à jour
+ *       400:
+ *         description: SIREN invalide
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       401:
+ *         description: Non autorisé - Authentification requise
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
  *       404:
  *         description: Organisation non trouvée
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
  */
 router.get("/:siren", authMiddleware, async (req, res) => {
   try {
@@ -62,33 +177,101 @@ router.get("/:siren", authMiddleware, async (req, res) => {
  * @swagger
  * /organisation:
  *   post:
- *     summary: Crée une nouvelle organisation
+ *     summary: Crée une nouvelle organisation (Administration)
+ *     description: Permet aux administrateurs de créer une nouvelle organisation dans le système
  *     tags: [Organisations]
+ *     security:
+ *       - cookieAuth: []
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
  *             type: object
- *             required: [siren, name, type, headOffice]
+ *             required:
+ *               - siren
+ *               - name
+ *               - type
+ *               - headOffice
  *             properties:
  *               siren:
  *                 type: integer
+ *                 description: Numéro SIREN unique de l'organisation (9 chiffres)
+ *                 example: 123456789
+ *                 minimum: 100000000
+ *                 maximum: 999999999
  *               name:
  *                 type: string
+ *                 description: Nom officiel de l'organisation
+ *                 example: "ACME Corporation"
+ *                 minLength: 1
+ *                 maxLength: 255
  *               type:
  *                 type: string
  *                 enum: ["association", "Eurl", "Sarl", "SASU"]
- *                 description: Type d'entreprise (valeurs autorisées définies par l'enum organisation_type)
+ *                 description: Forme juridique de l'organisation
+ *                 example: "SASU"
  *               headOffice:
  *                 type: string
+ *                 description: Adresse complète du siège social
+ *                 example: "123 Rue de la Paix, 75001 Paris, France"
+ *                 minLength: 1
+ *                 maxLength: 500
+ *         application/x-www-form-urlencoded:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - siren
+ *               - name
+ *               - type
+ *               - headOffice
+ *             properties:
+ *               siren:
+ *                 type: integer
+ *                 description: Numéro SIREN unique de l'organisation (9 chiffres)
+ *                 example: 123456789
+ *                 minimum: 100000000
+ *                 maximum: 999999999
+ *               name:
+ *                 type: string
+ *                 description: Nom officiel de l'organisation
+ *                 example: "ACME Corporation"
+ *                 minLength: 1
+ *                 maxLength: 255
+ *               type:
+ *                 type: string
+ *                 enum: ["association", "Eurl", "Sarl", "SASU"]
+ *                 description: Forme juridique de l'organisation
+ *                 example: "SASU"
+ *               headOffice:
+ *                 type: string
+ *                 description: Adresse complète du siège social
+ *                 example: "123 Rue de la Paix, 75001 Paris, France"
+ *                 minLength: 1
+ *                 maxLength: 500
  *     responses:
  *       201:
- *         description: Organisation créée avec succès
+ *         description: Organisation créée avec succès - Page rendue avec confirmation
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
  *       400:
- *         description: Champs requis manquants ou données invalides
+ *         description: Champs requis manquants ou données invalides - Page rendue avec message d'erreur
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *       401:
+ *         description: Non autorisé - Authentification requise
+ *       403:
+ *         description: Accès interdit - Droits administrateur requis
  *       409:
- *         description: Organisation déjà existante
+ *         description: Organisation déjà existante - Page rendue avec message d'erreur
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
  */
 router.post("/", adminAuthMiddleware, async (req, res) => {
   try {
@@ -98,7 +281,11 @@ router.post("/", adminAuthMiddleware, async (req, res) => {
     //res.status(201).render("003-NORMAL-ajouter_organisation", {errorMessage : null});
   } catch (error) {
     const status = error.message.includes("already exists") ? 409 : 400;
-    res.status(status).render("003-NORMAL-ajouter_organisation", {errorMessage : error.message });
+    res
+      .status(status)
+      .render("003-NORMAL-ajouter_organisation", {
+        errorMessage: error.message,
+      });
   }
 });
 
@@ -106,15 +293,21 @@ router.post("/", adminAuthMiddleware, async (req, res) => {
  * @swagger
  * /organisation/{siren}:
  *   put:
- *     summary: Met à jour une organisation existante
+ *     summary: Met à jour une organisation existante (Administration)
+ *     description: Permet aux administrateurs de modifier les informations d'une organisation existante
  *     tags: [Organisations]
+ *     security:
+ *       - cookieAuth: []
  *     parameters:
  *       - in: path
  *         name: siren
  *         required: true
  *         schema:
  *           type: integer
- *         description: SIREN de l'organisation à mettre à jour
+ *           minimum: 100000000
+ *           maximum: 999999999
+ *         description: Numéro SIREN de l'organisation à mettre à jour
+ *         example: 123456789
  *     requestBody:
  *       required: true
  *       content:
@@ -124,19 +317,107 @@ router.post("/", adminAuthMiddleware, async (req, res) => {
  *             properties:
  *               name:
  *                 type: string
+ *                 description: Nom officiel de l'organisation
+ *                 example: "ACME Corporation"
+ *                 minLength: 1
+ *                 maxLength: 255
  *               type:
  *                 type: string
  *                 enum: ["association", "Eurl", "Sarl", "SASU"]
- *                 description: Type d'entreprise (valeurs autorisées définies par l'enum organisation_type)
+ *                 description: Forme juridique de l'organisation
+ *                 example: "SASU"
  *               headOffice:
  *                 type: string
+ *                 description: Adresse complète du siège social
+ *                 example: "123 Rue de la Paix, 75001 Paris, France"
+ *                 minLength: 1
+ *                 maxLength: 500
+ *         application/x-www-form-urlencoded:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 description: Nom officiel de l'organisation
+ *                 example: "ACME Corporation"
+ *                 minLength: 1
+ *                 maxLength: 255
+ *               type:
+ *                 type: string
+ *                 enum: ["association", "Eurl", "Sarl", "SASU"]
+ *                 description: Forme juridique de l'organisation
+ *                 example: "SASU"
+ *               headOffice:
+ *                 type: string
+ *                 description: Adresse complète du siège social
+ *                 example: "123 Rue de la Paix, 75001 Paris, France"
+ *                 minLength: 1
+ *                 maxLength: 500
  *     responses:
  *       200:
  *         description: Organisation mise à jour avec succès
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 siren:
+ *                   type: integer
+ *                   description: Numéro SIREN unique de l'organisation
+ *                   example: 123456789
+ *                 name:
+ *                   type: string
+ *                   description: Nom officiel de l'organisation
+ *                   example: "ACME Corporation"
+ *                 type:
+ *                   type: string
+ *                   enum: ["association", "Eurl", "Sarl", "SASU"]
+ *                   description: Forme juridique de l'organisation
+ *                   example: "SASU"
+ *                 headOffice:
+ *                   type: string
+ *                   description: Adresse du siège social
+ *                   example: "123 Rue de la Paix, 75001 Paris, France"
+ *                 updatedAt:
+ *                   type: string
+ *                   format: date-time
+ *                   description: Date de dernière mise à jour
  *       400:
  *         description: Données invalides
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       401:
+ *         description: Non autorisé - Authentification requise
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       403:
+ *         description: Accès interdit - Droits administrateur requis
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
  *       404:
  *         description: Organisation non trouvée
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
  */
 router.put("/:siren", adminAuthMiddleware, async (req, res) => {
   try {
@@ -156,20 +437,68 @@ router.put("/:siren", adminAuthMiddleware, async (req, res) => {
  * @swagger
  * /organisation/{siren}:
  *   delete:
- *     summary: Supprime une organisation
+ *     summary: Supprime une organisation (Administration)
+ *     description: Permet aux administrateurs de supprimer définitivement une organisation du système
  *     tags: [Organisations]
+ *     security:
+ *       - cookieAuth: []
  *     parameters:
  *       - in: path
  *         name: siren
  *         required: true
  *         schema:
  *           type: integer
- *         description: SIREN de l'organisation à supprimer
+ *           minimum: 100000000
+ *           maximum: 999999999
+ *         description: Numéro SIREN de l'organisation à supprimer
+ *         example: 123456789
  *     responses:
  *       200:
  *         description: Organisation supprimée avec succès
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: "Organisation deleted successfully"
+ *       400:
+ *         description: SIREN invalide
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       401:
+ *         description: Non autorisé - Authentification requise
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       403:
+ *         description: Accès interdit - Droits administrateur requis
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
  *       404:
  *         description: Organisation non trouvée
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
  */
 router.delete("/:siren", adminAuthMiddleware, async (req, res) => {
   try {

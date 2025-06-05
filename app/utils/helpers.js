@@ -24,7 +24,7 @@ export const loadMainPage = (res, user) => {
   // because doing so will make the brower redirect there
   // by itself, without hidding the controller.
   if (user.isAdmin) {
-    res.redirect("/offer");
+    res.redirect("/user");
   } else if (user.recruiterOrganisationSiren) {
     res.redirect("/offer");
   } else {
@@ -43,4 +43,17 @@ export const makeHtmlId = (s) => {
 export const standardHandleErrors = (res, error) => {
   const status = error.message.includes("not found") ? 404 : 400;
   return res.status(status).render("error", { message: error.message });
+};
+
+export const getUserType = (user) => {
+  if (!user)
+      return "unregistered";
+
+  if (user.isAdmin)
+    return "backoffice";
+
+  if (user.recruiterOrganisationSiren)
+    return "recruteur";
+
+  return "normal";
 };
