@@ -6,6 +6,27 @@ import { loadMainPage } from "../utils/helpers.js";
 
 const router = express.Router();
 
+/**
+ * @swagger
+ * /auth/register:
+ *   get:
+ *     summary: Affiche la page d'inscription
+ *     description: Rendu de la page d'inscription pour les nouveaux utilisateurs
+ *     tags: [Authentification]
+ *     parameters:
+ *       - in: query
+ *         name: error
+ *         schema:
+ *           type: string
+ *         description: Message d'erreur à afficher (optionnel)
+ *     responses:
+ *       200:
+ *         description: Page d'inscription rendue avec succès
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ */
 router.get("/register", (req, res) => {
   res.render("002-register", {
     title: "Inscription",
@@ -14,6 +35,32 @@ router.get("/register", (req, res) => {
   });
 });
 
+/**
+ * @swagger
+ * /auth/login:
+ *   get:
+ *     summary: Affiche la page de connexion
+ *     description: Rendu de la page de connexion pour les utilisateurs existants
+ *     tags: [Authentification]
+ *     parameters:
+ *       - in: query
+ *         name: error
+ *         schema:
+ *           type: string
+ *         description: Message d'erreur à afficher (optionnel)
+ *       - in: query
+ *         name: success
+ *         schema:
+ *           type: string
+ *         description: Message de succès à afficher (optionnel)
+ *     responses:
+ *       200:
+ *         description: Page de connexion rendue avec succès
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ */
 router.get("/login", (req, res) => {
   res.render("001-login", {
     title: "Connexion",
@@ -25,43 +72,59 @@ router.get("/login", (req, res) => {
 
 /**
  * @swagger
- * /user:
+ * /auth:
  *   post:
- *     summary: Créer un nouvel utilisateur
- *     tags: [Utilisateurs]
+ *     summary: Créer un nouvel utilisateur et l'authentifier automatiquement
+ *     description: Inscription d'un nouvel utilisateur, envoi d'un email de confirmation, et connexion automatique
+ *     tags: [Authentification]
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             required: [email, password, firstName, lastName, mobile]
- *             properties:
- *               email:
- *                 type: string
- *                 format: email
- *               password:
- *                 type: string
- *               firstName:
- *                 type: string
- *               lastName:
- *                 type: string
- *               mobile:
- *                 type: string
- *               recruiterOrganisationSiren:
- *                 type: integer
- *               isAdmin:
- *                 type: boolean
- *               status:
- *                 type: string
- *                 enum: ['active', 'inactive']
+ *             $ref: '#/components/schemas/UserRegistration'
+ *         application/x-www-form-urlencoded:
+ *           schema:
+ *             $ref: '#/components/schemas/UserRegistration'
  *     responses:
- *       201:
- *         description: Utilisateur créé avec succès
+ *       200:
+ *         description: Utilisateur créé et connecté avec succès - Redirection vers la page principale
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *         headers:
+ *           Set-Cookie:
+ *             schema:
+ *               type: string
+ *               description: Cookie d'authentification JWT HttpOnly
  *       400:
  *         description: Champs requis manquants ou données invalides
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
  *       409:
  *         description: Utilisateur déjà existant
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       500:
+ *         description: Erreur lors de l'envoi de l'email ou de l'authentification
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
  */
 router.post("/", async (req, res) => {
   try {
@@ -88,43 +151,45 @@ router.post("/", async (req, res) => {
 
 /**
  * @swagger
- * /user/login:
+ * /auth/login:
  *   post:
- *     summary: Authentifier un utilisateur
- *     description: Authentifie un utilisateur avec ses identifiants (email et mot de passe), stocke un jeton JWT dans un cookie en cas de succès.
- *     tags: [Utilisateurs]
+ *     summary: Authentifier un utilisateur existant
+ *     description: Connecte un utilisateur avec ses identifiants et stocke un token JWT dans un cookie HttpOnly
+ *     tags: [Authentification]
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             required:
- *               - email
- *               - password
- *             properties:
- *               email:
- *                 type: string
- *                 format: email
- *                 description: Adresse email de l'utilisateur
- *                 example: John@mail.com
- *               password:
- *                 type: string
- *                 format: password
- *                 description: Mot de passe de l'utilisateur
- *                 example: password123
+ *             $ref: '#/components/schemas/UserLogin'
+ *         application/x-www-form-urlencoded:
+ *           schema:
+ *             $ref: '#/components/schemas/UserLogin'
  *     responses:
  *       200:
- *         description: Authentification réussie
+ *         description: Authentification réussie - Redirection vers la page principale
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
  *         headers:
  *           Set-Cookie:
  *             schema:
  *               type: string
- *               example: accessToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...; HttpOnly; Secure; SameSite=Strict
+ *               description: Cookie d'authentification JWT HttpOnly
+ *               example: "accessToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...; HttpOnly; Secure; SameSite=Strict"
  *       401:
- *         description: Échec de l'authentification
+ *         description: Échec de l'authentification - Page de connexion rendue avec message d'erreur
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
  *       500:
- *         description: Erreur serveur
+ *         description: Erreur serveur - Page de connexion rendue avec message d'erreur
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
  */
 router.post("/login", async (req, res) => {
   try {
@@ -134,7 +199,7 @@ router.post("/login", async (req, res) => {
     if (!result.success) {
       return res.render("001-login", {
         title: "Connexion",
-        userType: 'unregistered',
+        userType: "unregistered",
         error: result.message,
         success: false,
       });
@@ -145,38 +210,41 @@ router.post("/login", async (req, res) => {
   } catch (error) {
     return res.status(500).render("001-login", {
       title: "Connexion",
-      userType: 'unregistered',
+      userType: "unregistered",
       error: error.message,
-      success: null
+      success: null,
     });
   }
 });
 
 /**
  * @swagger
- * /user/logout:
+ * /auth/logout:
  *   post:
- *     summary: Déconnecte l'utilisateur en effaçant le cookie d'authentification
- *     tags: [Utilisateurs]
+ *     summary: Déconnecte l'utilisateur
+ *     description: Supprime le cookie d'authentification et redirige vers la page de connexion
+ *     tags: [Authentification]
  *     responses:
  *       200:
- *         description: Déconnexion réussie
+ *         description: Déconnexion réussie - Page de connexion rendue avec message de succès
  *         content:
- *           application/json:
+ *           text/html:
  *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *                   example: Déconnexion réussie
+ *               type: string
+ *         headers:
+ *           Set-Cookie:
+ *             schema:
+ *               type: string
+ *               description: Cookie d'authentification supprimé
+ *               example: "accessToken=; HttpOnly; Secure; SameSite=Strict; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
  */
 router.post("/logout", (req, res) => {
   deleteTokenCookie(res);
   return res.status(200).render("001-login", {
-      title: "Connexion",
-      userType: 'unregistered',
-      error: null,
-      success: "Déconnexion réussie"
+    title: "Connexion",
+    userType: "unregistered",
+    error: null,
+    success: "Déconnexion réussie",
   });
 });
 

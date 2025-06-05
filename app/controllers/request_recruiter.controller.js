@@ -19,35 +19,54 @@ const router = Router();
  * @swagger
  * /request-recruiter:
  *   get:
- *     summary: Récupère les demandes de recruteur avec pagination et recherche (admin seulement)
+ *     summary: Récupère toutes les demandes de recruteur (Page d'administration)
+ *     description: Affiche la page de gestion des demandes de recruteur avec pagination et recherche
  *     tags: [Demandes de recruteur]
  *     security:
- *       - BearerAuth: []
+ *       - cookieAuth: []
  *     parameters:
  *       - in: query
  *         name: page
  *         schema:
  *           type: integer
  *           default: 1
- *         description: Numéro de page
+ *           minimum: 1
+ *         description: Numéro de page pour la pagination
  *       - in: query
  *         name: limit
  *         schema:
  *           type: integer
  *           default: 5
- *         description: Nombre d'éléments par page
+ *           minimum: 1
+ *           maximum: 100
+ *         description: Nombre de demandes par page
  *       - in: query
  *         name: search
  *         schema:
  *           type: string
- *         description: Terme de recherche (email, prénom, nom, nom d'organisation, siren)
+ *         description: Terme de recherche pour filtrer les demandes (email, prénom, nom, nom d'organisation, siren)
  *     responses:
  *       200:
- *         description: Liste paginée des demandes de recruteur
+ *         description: Page d'administration des demandes de recruteur rendue avec succès
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
  *       401:
- *         description: Non authentifié
+ *         description: Non autorisé - Authentification requise
  *       403:
- *         description: Non autorisé - Droits d'administrateur requis
+ *         description: Accès interdit - Droits administrateur requis
+ *       500:
+ *         description: Erreur de base de données
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 error:
+ *                   type: string
  */
 router.get("/", adminAuthMiddleware, async (req, res) => {
   try {
@@ -60,8 +79,6 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
       limit,
       search,
     });
-
-    console.log(result.requests[0])
 
     res.render("021-BACKOFFICE-recruiters", {
       requests: result.requests || [],
@@ -77,6 +94,29 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /request-recruiter/form:
+ *   get:
+ *     summary: Affiche le formulaire de demande de recruteur
+ *     description: Affiche la page permettant à un utilisateur non-recruteur de faire une demande pour devenir recruteur
+ *     tags: [Demandes de recruteur]
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: Page du formulaire de demande rendue avec succès
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
+ *       401:
+ *         description: Non autorisé - Authentification requise
+ *       403:
+ *         description: Accès interdit - Utilisateur déjà recruteur ou ne peut pas faire de demande
+ *       500:
+ *         description: Erreur lors du chargement des organisations
+ */
 router.get(
   "/form",
   authMiddleware,
@@ -96,32 +136,49 @@ router.get(
  * @swagger
  * /request-recruiter:
  *   post:
- *     summary: Crée une nouvelle demande de recruteur (utilisateurs non recruteurs seulement)
+ *     summary: Crée une nouvelle demande de recruteur
+ *     description: Permet à un utilisateur non-recruteur de faire une demande pour devenir recruteur d'une organisation
  *     tags: [Demandes de recruteur]
  *     security:
- *       - BearerAuth: []
+ *       - cookieAuth: []
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             required: [organisationSiren]
- *             properties:
- *               organisationSiren:
- *                 type: integer
- *                 description: SIREN de l'organisation
+ *             $ref: '#/components/schemas/RequestRecruiterCreate'
+ *         application/x-www-form-urlencoded:
+ *           schema:
+ *             $ref: '#/components/schemas/RequestRecruiterCreate'
  *     responses:
  *       201:
- *         description: Demande de recruteur créée avec succès
+ *         description: Demande de recruteur créée avec succès - Page rendue avec message de confirmation
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
  *       400:
- *         description: Champs requis manquants, données invalides ou utilisateur déjà recruteur
+ *         description: Données invalides - Page rendue avec message d'erreur
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
  *       401:
- *         description: Non authentifié
+ *         description: Non autorisé - Authentification requise
+ *       403:
+ *         description: Accès interdit - Utilisateur déjà recruteur ou ne peut pas faire de demande
  *       404:
- *         description: Organisation non trouvée
+ *         description: Organisation non trouvée - Page rendue avec message d'erreur
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
  *       409:
- *         description: Une demande pour cet utilisateur et cette organisation existe déjà
+ *         description: Une demande pour cet utilisateur et cette organisation existe déjà - Page rendue avec message d'erreur
+ *         content:
+ *           text/html:
+ *             schema:
+ *               type: string
  */
 router.post(
   "/",
@@ -160,48 +217,56 @@ router.post(
 
 /**
  * @swagger
- * /request-recruiter/status/{email}/{organisationSiren}/:
+ * /request-recruiter/status/{email}/{organisationSiren}:
  *   post:
- *     summary: Met à jour le statut d'une demande de recruteur (admin seulement)
+ *     summary: Met à jour le statut d'une demande de recruteur (Administration)
+ *     description: Permet aux administrateurs de valider, refuser ou mettre en attente une demande de recruteur
  *     tags: [Demandes de recruteur]
  *     security:
- *       - BearerAuth: []
+ *       - cookieAuth: []
  *     parameters:
  *       - in: path
  *         name: email
  *         required: true
  *         schema:
  *           type: string
- *         description: Email de l'utilisateur
+ *           format: email
+ *         description: Email de l'utilisateur ayant fait la demande
+ *         example: "john.doe@example.com"
  *       - in: path
  *         name: organisationSiren
  *         required: true
  *         schema:
  *           type: integer
- *         description: SIREN de l'organisation
+ *         description: Numéro SIREN de l'organisation concernée
+ *         example: 123456789
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             required: [status]
- *             properties:
- *               status:
- *                 type: string
- *                 enum: [en attente, refusé, accepté]
- *                 description: Nouveau statut de la demande
+ *             $ref: '#/components/schemas/RequestRecruiterStatusUpdate'
+ *         application/x-www-form-urlencoded:
+ *           schema:
+ *             $ref: '#/components/schemas/RequestRecruiterStatusUpdate'
  *     responses:
- *       200:
- *         description: Statut de la demande mis à jour avec succès
+ *       302:
+ *         description: Statut mis à jour avec succès - Redirection vers la liste des demandes
+ *         headers:
+ *           Location:
+ *             schema:
+ *               type: string
+ *               example: "/request-recruiter"
  *       400:
- *         description: Statut invalide
+ *         description: Statut invalide ou données manquantes
  *       401:
- *         description: Non authentifié
+ *         description: Non autorisé - Authentification requise
  *       403:
- *         description: Non autorisé - Droits d'administrateur requis
+ *         description: Accès interdit - Droits administrateur requis
  *       404:
  *         description: Demande de recruteur non trouvée
+ *       500:
+ *         description: Erreur interne du serveur
  */
 router.post(
   "/status/:email/:organisationSiren",
