@@ -188,25 +188,22 @@ router.get("/form", authMiddleware, checkRecruiterAccess, async (req, res) => {
     const organisationSiren = req.user.recruiterOrganisationSiren;
 
     if (!organisationSiren) {
-      return res.status(403).json({
-        message:
-          "Vous devez être associé à une organisation pour créer une offre",
+      return res.render("error", {
+        code: 405,
+        message: "Vous devez être associé à une organisation pour créer une offre"
       });
     }
 
-    const jobSheets =
-      await jobSheetService.getJobSheetsByOrganisation(organisationSiren);
+    const jobSheets = await jobSheetService.getJobSheetsByOrganisation(organisationSiren);
 
     res.render("015-RECRUTEUR-poster_une_offre", {
       title: "Poster une offre",
       userType: "recruteur",
       jobSheets: jobSheets,
     });
+
   } catch (error) {
-    console.error("Error loading offer form:", error);
-    res.status(500).json({
-      message: "Une erreur est survenue lors du chargement du formulaire",
-    });
+    standardHandleErrors(res, error);
   }
 });
 
@@ -440,7 +437,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
     });
 
   } catch (error) {
-    handleErrors(res, error);
+    standardHandleErrors(res, error);
   }
 });
 

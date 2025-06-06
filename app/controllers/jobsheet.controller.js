@@ -8,13 +8,8 @@ import {
   checkJobSheetAccessById,
   checkJobSheetUpdateAccess,
 } from "../middlewares/granular/jobsheet.middleware.js";
+import { standardHandleErrors } from "../utils/helpers.js";
 const router = Router();
-
-// Gérer les erreurs de manière cohérente
-const handleErrors = (res, error) => {
-  const status = error.message.includes("not found") ? 404 : 400;
-  return res.status(status).json({ message: error.message });
-};
 
 /**
  * @swagger
@@ -113,7 +108,7 @@ router.get("/", authMiddleware, async (req, res) => {
     const jobSheets = await jobSheetService.getAllJobSheets();
     res.json(jobSheets);
   } catch (error) {
-    res.status(500).json({ message: "Database error occurred" });
+    standardHandleErrors(res, error);
   }
 });
 
@@ -160,7 +155,7 @@ router.get(
         organisation: req.user.recruiterOrganisationSiren,
       });
     } catch (error) {
-      res.status(500).json({ message: "error occurred" });
+      standardHandleErrors(res, error);
     }
   },
 );
@@ -513,7 +508,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
  *                 message:
  *                   type: string
  */
-router.post("/", authMiddleware, checkOrganisationAccess, async (req, res) => {
+router.post("/", authMiddleware, async (req, res) => {
   try {
     const newJobSheet = await jobSheetService.createJobSheet(req.body);
     res.status(201).json(newJobSheet);

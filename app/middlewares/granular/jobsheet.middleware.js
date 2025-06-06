@@ -1,4 +1,5 @@
 import { jobSheetService } from "../../services/jobsheet.service.js";
+import { standardHandleErrors } from "../../utils/helpers.js";
 
 // ADMIN,
 // RECRUTEUR DE L'ORGANISATION
@@ -11,15 +12,13 @@ export const checkOrganisationAccess = (req, res, next) => {
     if (isAdmin) return next();
 
     if (recruiterOrganisationSiren !== organisationSiren) {
-      return res.status(403).json({
-        message:
-          "Vous ne pouvez créer des fiches de poste que pour votre propre organisation.",
-      });
+      return res.render("error", {code: 403, message: 
+          "Vous ne pouvez créer des fiches de poste que pour votre propre organisation."});
     }
 
     next();
   } catch (error) {
-    return res.status(400).json({ message: error.message });
+    standardHandleErrors(res, error);
   }
 };
 
@@ -38,17 +37,14 @@ export const checkJobSheetAccessById = async (req, res, next) => {
     if (isAdmin) return next();
 
     if (recruiterOrganisationSiren !== existingJobSheet.organisationSiren) {
-      return res.status(403).json({
-        message:
-          "Vous ne pouvez accéder qu'aux fiches de poste de votre propre organisation.",
+      return res.render("error", {code: 403, message: 
+        "Vous ne pouvez accéder qu'aux fiches de poste de votre propre organisation.",
       });
     }
 
     next();
   } catch (error) {
-    return res.status(error.message.includes("not found") ? 404 : 400).json({
-      message: error.message,
-    });
+    standardHandleErrors(res, error);
   }
 };
 
