@@ -62,7 +62,7 @@
 <body>
     <%- include('header', { userType: userType }) %>
     <main>
-        <h1 class="mb-4">Offres de <%= organisationName || 'votre organisation' %></h1>
+        <h1 class="mb-4">Offres de <%= organisation.organisationName || 'votre organisation' %></h1>
         <div class="container-fluid">
             <div class="mb-4">
                 <a href="/offer/form" class="btn btn-post">Poster une offre</a>

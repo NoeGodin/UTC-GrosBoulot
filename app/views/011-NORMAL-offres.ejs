@@ -19,12 +19,39 @@
                 <a class="btn btn-secondary w-25" href="/request-recruiter/form">Recruter / Devenir Recruteur</a>
             <% } %>
             <form id="searchForm" action="/offer" method="GET">
-                <div class="d-flex align-items-center">
-                    <input class="form-control flex-grow-1 me-2" name="search" placeholder="Recherche" value="<%= search || '' %>">
-                    <button type="submit" class="btn btn-primary me-2">
-                        <i class="bi bi-search"></i>
+                <div class="d-flex align-items-center gap-2">
+                    
+                    <!-- Organisation field with icon -->
+                    <div class="input-group flex-grow-1">
+                    <span class="input-group-text bg-primary">
+                        <i class="bi bi-building text-white"></i>
+                    </span>
+                    <input class="form-control" name="organisationName" placeholder="Organisation" value="<%= organisationName || '' %>">
+                    </div>
+
+                    <!-- Offer name field with icon -->
+                    <div class="input-group flex-grow-1">
+                    <span class="input-group-text bg-primary">
+                        <i class="bi bi-briefcase text-white"></i>
+                    </span>
+                    <input class="form-control" name="offerName" placeholder="Intitulé" value="<%= offerName || '' %>">
+                    </div>
+
+                    <!-- Location field with icon -->
+                    <div class="input-group flex-grow-1">
+                    <span class="input-group-text bg-primary">
+                        <i class="bi bi-geo-alt text-white"></i>
+                    </span>
+                    <input class="form-control" name="offerLocation" placeholder="Lieu" value="<%= offerLocation || '' %>">
+                    </div>
+
+                    <!-- Search button -->
+                    <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search"></i>
                     </button>
-                    <i class="bi bi-filter fs-3"></i>
+
+                    <!-- Filter icon -->
+                    <i class="bi bi-filter fs-3 text-primary"></i>
                 </div>
             </form>
 
@@ -58,20 +85,18 @@
             <nav>
                 <ul class="pagination justify-content-center">
                     <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %> <%= totalPages===0 ? 'd-none' : '' %>">
-                        <a class="page-link" href="/offer?page=<%= currentPage - 1 %>&search=<%= search || '' %>&limit=<%= limit %>" aria-label="Précédent">
-                            <span aria-hidden="true">&lt;</span>
+                        <a class="page-link" href="/offer?page=<%= currentPage - 1 %>&organisationName=<%= organisationName || '' %>&offerName=<%= offerName || '' %>&offerLocation=<%= offerLocation || '' %>&limit=<%= limit %>" aria-label="Précédent">
+                        <span aria-hidden="true">&lt;</span>
                         </a>
                     </li>
-
                     <% for(let i = 1; i <= totalPages; i++) { %>
                         <li class="page-item <%= i === currentPage ? 'active' : '' %>">
-                            <a class="page-link" href="/offer?page=<%= i %>&search=<%= search || '' %>&limit=<%= limit %>"><%= i %></a>
+                        <a class="page-link" href="/offer?page=<%= i %>&organisationName=<%= organisationName || '' %>&offerName=<%= offerName || '' %>&offerLocation=<%= offerLocation || '' %>&limit=<%= limit %>"><%= i %></a>
                         </li>
                     <% } %>
-
                     <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %> <%= totalPages===0 ? 'd-none' : '' %>">
-                        <a class="page-link" href="/offer?page=<%= currentPage + 1 %>&search=<%= search || '' %>&limit=<%= limit %>" aria-label="Suivant">
-                            <span aria-hidden="true">&gt;</span>
+                        <a class="page-link" href="/offer?page=<%= currentPage + 1 %>&organisationName=<%= organisationName || '' %>&offerName=<%= offerName || '' %>&offerLocation=<%= offerLocation || '' %>&limit=<%= limit %>" aria-label="Suivant">
+                        <span aria-hidden="true">&gt;</span>
                         </a>
                     </li>
                 </ul>

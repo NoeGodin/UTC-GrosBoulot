@@ -22,19 +22,19 @@ export async function paginateQuery({
     const offset = (page - 1) * limit;
 
     let query = baseQuery;
-    const queryParams = [...baseParams];
+    let queryParams = [...baseParams];
 
     // RECHERCHE
     if (search && searchFields.length > 0) {
-      const searchConditions = searchFields
-        .map((field) => `${field} LIKE ?`)
-        .join(" OR ");
-      query += query.includes("WHERE")
-        ? ` AND (${searchConditions})`
-        : ` WHERE (${searchConditions})`;
+      let result;
+      if (typeof search === 'string') {
+        result = generateSearchFromStr(query, search, searchFields);
+      } else {
+        result = generateSearchFromObj(query, search);
+      }
 
-      const searchTerm = `%${search}%`;
-      searchFields.forEach(() => queryParams.push(searchTerm));
+      query = result.newSqlQuery;
+      queryParams = queryParams.concat(result.sqlQueryParameterValues);
     }
 
     // COMPTER NOMBRE TOTAL
@@ -61,4 +61,49 @@ export async function paginateQuery({
   } catch (error) {
     throw error;
   }
+}
+
+
+function generateSearchFromObj(sqlQuery, searchObj) {
+  if (searchObj.length == 0)
+    return {
+      newSqlQuery: sqlQuery,
+      sqlQueryParameterValues: []
+    };
+
+  // S.field is safe as it is coder input
+  const searchConditions = searchObj
+    .map((s) => `${s.field} LIKE ?`)
+    .join(" AND ");
+
+  const newSqlQuery = sqlQuery + (sqlQuery.includes("WHERE")
+    ? ` AND (${searchConditions})`
+    : ` WHERE (${searchConditions})`);
+
+  //s.fieldValue is unsafe, but it will only be used in a prepared statement.
+  return {
+    newSqlQuery: newSqlQuery,
+    sqlQueryParameterValues: searchObj.map((s) => `%${s.fieldValue}%`)
+  };
+}
+
+function generateSearchFromStr(sqlQuery, searchString, searchFields) {
+  if (searchString.length == 0)
+    return {
+      newSqlQuery: sqlQuery,
+      sqlQueryParameterValues: []
+    };
+
+  const searchConditions = searchFields
+    .map((field) => `${field} LIKE ?`)
+    .join(" OR ");
+
+  const newSqlQuery = sqlQuery +  (sqlQuery.includes("WHERE")
+    ? ` AND (${searchConditions})`
+    : ` WHERE (${searchConditions})`);
+
+  return {
+    newSqlQuery: newSqlQuery,
+    sqlQueryParameterValues: searchFields.map(() => `%${searchString}%`)
+  };
 }

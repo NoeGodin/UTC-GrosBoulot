@@ -76,26 +76,66 @@ router.get("/", authMiddleware, async (req, res) => {
     const organisationSiren = req.user.recruiterOrganisationSiren;
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5;
-    const search = req.query.search || "";
+    const showExpired = req.body.showExpired;
 
-    const result = organisationSiren
-      ? await offerService.getOffersByOrganisation(
-          req.user.recruiterOrganisationSiren,
+    if (organisationSiren) {
+      const search = req.query.search || "";
+      const [result, organisation] = await Promise.all([
+        offerService.getOffersByOrganisation(
+          organisationSiren,
           page,
           limit,
           search,
-        )
-      : await offerService.getAllOffers(page, limit, search);
+          showExpired
+        ), 
+        organisationService.getOrganisationBySiren(organisationSiren)
+      ]);
 
-    res.render("011-NORMAL-offres", {
-      offers: result.offers || [],
-      title: "Nos Offres",
-      userType: req.user.recruiterOrganisationSiren ? "recruteur" : "normal",
-      currentPage: result.currentPage,
-      totalPages: result.totalPages,
-      search: result.search,
-      limit: limit, // Ajouter la limite dans les données du template
-    });
+      res.render("013-RECRUTEUR-offres", {
+        offers: result.offers || [],
+        organisation: organisation,
+        title: "Nos Offres",
+        userType: getUserType(req.user),
+        currentPage: result.currentPage,
+        totalPages: result.totalPages,
+        search: result.search,
+        limit: limit,
+        showExpired: showExpired
+      });
+    } else {
+
+      /*
+        Search field order
+        ,
+        "j.location",
+        "j.description",
+        "org.name",
+      */
+
+      const organisationName = req.query.organisationName || "";
+      const offerName = req.query.offerName || "";
+      const offerLocation = req.query.offerLocation || "";
+
+      const search = [
+        {field: "org.name", fieldValue: organisationName}, 
+        {field: "j.title", fieldValue:  offerName}, 
+        {field: "j.location", fieldValue: offerLocation}, 
+      ].filter((s) => s.fieldValue != "");
+
+      const result = await offerService.getAllOffers(page, limit, search);
+
+      res.render("011-NORMAL-offres", {
+        offers: result.offers || [],
+        title: "Nos Offres",
+        userType: getUserType(req.user),
+        currentPage: result.currentPage,
+        totalPages: result.totalPages,
+        organisationName: organisationName,
+        offerName: offerName,
+        offerLocation: offerLocation,
+        limit: limit, // Ajouter la limite dans les données du template
+      });
+    }
   } catch (error) {
     console.error("Error fetching offers:", error);
     res
