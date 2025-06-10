@@ -84,7 +84,7 @@ router.get("/", authMiddleware, async (req, res) => {
           page,
           limit,
           search,
-          showExpired,
+          showExpired
         ),
         organisationService.getOrganisationBySiren(organisationSiren),
       ]);
@@ -122,7 +122,7 @@ router.get("/", authMiddleware, async (req, res) => {
         { field: "j.salaryRangeMin", fieldValue: minSalary, operator: ">=" },
         { field: "j.salaryRangeMax", fieldValue: maxSalary, operator: "<=" },
       ].filter(
-        (s) => s.fieldValue && s.fieldValue != "" && s.fieldValue != NaN,
+        (s) => s.fieldValue && s.fieldValue != "" && s.fieldValue != NaN
       );
 
       const result = await offerService.getAllOffers(page, limit, search);
@@ -323,7 +323,6 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
     const { siren } = req.params;
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5;
-    const search = req.query.search || "";
 
     const organisation =
       await organisationService.getOrganisationBySiren(siren);
@@ -331,8 +330,8 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
       siren,
       page,
       limit,
-      search,
-      false,
+      [{ field: "o.state", fieldValue: "publiée", operator: "=" }],
+      false
     );
 
     /*     if (isAdmin || isOwnOrganisation) {
@@ -346,7 +345,7 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
     res.render("007-NORMAL-details_organisation", {
       userType: getUserType(req.user),
       organisation: organisation,
-      offers: result.offers.filter((o) => o.state === "publiée"),
+      offers: result.offers,
       total: result.total,
       totalPages: result.totalPages,
       currentPage: result.currentPage,
@@ -416,7 +415,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
     const result = await candidacyService.getCandidaciesByOffer(
       id,
       req.params.page || 1,
-      req.params.limit || 10,
+      req.params.limit || 10
     );
 
     const candidacies = await Promise.all(
@@ -427,7 +426,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
           firstName: user.firstName,
           lastName: user.lastName,
         };
-      }),
+      })
     );
 
     return res.render("012-RECRUTEUR-details_offres", {
@@ -589,7 +588,7 @@ router.post(
     } catch (error) {
       handleErrors(res, error);
     }
-  },
+  }
 );
 
 /**
@@ -724,7 +723,6 @@ router.post(
   checkOfferUpdateAccess,
   async (req, res) => {
     try {
-      console.log("Hello");
       const id = Number(req.params.id);
 
       const allFields = {
@@ -738,8 +736,8 @@ router.post(
 
       const updateData = Object.fromEntries(
         Object.entries(allFields).filter(
-          ([_, value]) => value !== undefined && value !== "",
-        ),
+          ([_, value]) => value !== undefined && value !== ""
+        )
       );
 
       const updatedOffer = await offerService.updateOffer(id, updateData);
@@ -755,7 +753,7 @@ router.post(
     } catch (error) {
       handleErrors(res, error);
     }
-  },
+  }
 );
 
 /**
@@ -816,7 +814,7 @@ router.delete(
     } catch (error) {
       handleErrors(res, error);
     }
-  },
+  }
 );
 
 router.get(
@@ -840,7 +838,7 @@ router.get(
     } catch (error) {
       standardHandleErrors(res, error);
     }
-  },
+  }
 );
 
 export { router as offerController };

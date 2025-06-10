@@ -82,7 +82,7 @@ const offerService = {
     page = 1,
     limit = 10,
     search = "",
-    showExpired = false,
+    showExpired = false
   ) {
     try {
       await organisationService.organisationExists(organisationSiren);
@@ -224,7 +224,7 @@ const offerService = {
 
     if (missingFields) {
       throw new Error(
-        `Missing required field${missingFields.length > 1 ? "s" : ""}: ${listToString(missingFields)}`,
+        `Missing required field${missingFields.length > 1 ? "s" : ""}: ${listToString(missingFields)}`
       );
     }
 
@@ -234,7 +234,7 @@ const offerService = {
       const [insertResult] = await pool.query(
         `INSERT INTO offers (jobSheetId, state, validityDate, indication, numberOfRequestedPieces) 
          VALUES (?, ?, ?, ?, ?)`,
-        [jobSheetId, state, validityDate, indication, numberOfRequestedPieces],
+        [jobSheetId, state, validityDate, indication, numberOfRequestedPieces]
       );
 
       return await this.getOfferById(insertResult.insertId, false);
@@ -319,7 +319,7 @@ const offerService = {
         LEFT JOIN organisations org ON j.organisationSiren = org.siren
         WHERE o.id = ?
       `,
-        [id],
+        [id]
       );
 
       if (offerCheck.length === 0) {

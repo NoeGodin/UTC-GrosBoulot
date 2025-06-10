@@ -102,8 +102,8 @@ router.get("/mine", authMiddleware, async (req, res) => {
       siren,
       page,
       limit,
-      search,
-      false,
+      [{ field: "o.state", fieldValue: "publiée", operator: "=" }],
+      false
     );
 
     //TODO: gérer les offres expirées
@@ -111,7 +111,7 @@ router.get("/mine", authMiddleware, async (req, res) => {
     res.render("007-RECRUTEUR-details_organisation", {
       userType: userType,
       organisation: organisation,
-      offers: result.offers.filter((o) => o.state === "publiée"),
+      offers: result.offers,
       total: result.total,
       totalPages: result.totalPages,
       currentPage: result.currentPage,
@@ -320,7 +320,7 @@ router.get("/:siren", authMiddleware, async (req, res) => {
 router.post("/", adminAuthMiddleware, async (req, res) => {
   try {
     const newOrganisation = await organisationService.createOrganisation(
-      req.body,
+      req.body
     );
     //res.status(201).render("003-NORMAL-ajouter_organisation", {errorMessage : null});
   } catch (error) {
@@ -466,7 +466,7 @@ router.put("/:siren", adminAuthMiddleware, async (req, res) => {
     const siren = Number(req.params.siren);
     const updatedOrganisation = await organisationService.updateOrganisation(
       siren,
-      req.body,
+      req.body
     );
     res.json(updatedOrganisation);
   } catch (error) {
