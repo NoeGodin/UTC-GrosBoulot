@@ -6,7 +6,7 @@ import {
   adminAuthMiddleware,
   authMiddleware,
 } from "../middlewares/auth.middleware.js";
-import { getUserType } from "../utils/helpers.js";
+import { getUserType, standardHandleErrors } from "../utils/helpers.js";
 import { offerService } from "../services/offer.service.js";
 const router = Router();
 
@@ -96,7 +96,8 @@ router.get("/mine", authMiddleware, async (req, res) => {
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
 
-    const organisation = await organisationService.getOrganisationBySiren(siren);
+    const organisation =
+      await organisationService.getOrganisationBySiren(siren);
     const result = await offerService.getOffersByOrganisation(
       siren,
       page,
@@ -105,10 +106,12 @@ router.get("/mine", authMiddleware, async (req, res) => {
       false,
     );
 
-    res.render("007-NORMAL-details_organisation", {
+    //TODO: gérer les offres expirées
+
+    res.render("007-RECRUTEUR-details_organisation", {
       userType: userType,
       organisation: organisation,
-      offers: result.offers.filter((o) => o.state === 'publiée'),
+      offers: result.offers.filter((o) => o.state === "publiée"),
       total: result.total,
       totalPages: result.totalPages,
       currentPage: result.currentPage,
@@ -322,11 +325,9 @@ router.post("/", adminAuthMiddleware, async (req, res) => {
     //res.status(201).render("003-NORMAL-ajouter_organisation", {errorMessage : null});
   } catch (error) {
     const status = error.message.includes("already exists") ? 409 : 400;
-    res
-      .status(status)
-      .render("003-NORMAL-ajouter_organisation", {
-        errorMessage: error.message,
-      });
+    res.status(status).render("003-NORMAL-ajouter_organisation", {
+      errorMessage: error.message,
+    });
   }
 });
 

@@ -186,6 +186,7 @@ router.post(
   checkNotRecruiter,
   checkCanRequestRecruiter,
   async (req, res) => {
+    const organisations = await organisationService.getAllOrganisations();
     try {
       const userEmail = req.user.email;
 
@@ -196,20 +197,16 @@ router.post(
 
       const newRequest =
         await requestRecruiterService.createRequestRecruiter(requestData);
-      res.status().json(newRequest);
-      res.status(201).render("004-NORMAL-devenir_recruteur", {
+      res.render("004-NORMAL-devenir_recruteur", {
         success: `Vous avez demandé à devenir recruteur pour ${newRequest.organisationName}.`,
         error: null,
+        organisations: organisations,
       });
     } catch (error) {
-      let status = 400;
-      if (error.message.includes("already exists")) {
-        status = 409;
-      } else if (error.message.includes("not found")) {
-        status = 404;
-      }
-      res.status(status).render("004-NORMAL-devenir_recruteur", {
+      res.render("004-NORMAL-devenir_recruteur", {
+        success: null,
         error: error.message,
+        organisations: organisations,
       });
     }
   },

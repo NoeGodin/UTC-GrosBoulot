@@ -77,7 +77,6 @@ const jobSheetService = {
           description,
         ],
       );
-
       return await this.getJobSheetById(insertResult.insertId);
     } catch (error) {
       throw error;

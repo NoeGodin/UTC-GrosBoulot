@@ -64,7 +64,7 @@
                         <nav>
                             <ul class="pagination justify-content-center">
                                 <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %> <%= totalPages===0 ? 'd-none' : '' %>">
-                                    <a class="page-link" href="/offer/organisation/<%=organisation.organisationSiren%>=<%= currentPage - 1 %>&search=<%= search || '' %>&limit=<%= limit %>" aria-label="Précédent">
+                                    <a class="page-link" href="/offer/organisation/<%=organisation.organisationSiren%>?page=<%= currentPage - 1 %>&search=<%= search || '' %>&limit=<%= limit %>" aria-label="Précédent">
                                         <span aria-hidden="true">&lt;</span>
                                     </a>
                                 </li>
