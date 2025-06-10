@@ -339,7 +339,7 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
     res.render("007-NORMAL-details_organisation", {
       userType: getUserType(req.user),
       organisation: organisation,
-      offers: result.offers,
+      offers: result.offers.filter((o) => o.state === 'publiée'),
       total: result.total,
       totalPages: result.totalPages,
       currentPage: result.currentPage,
@@ -714,11 +714,29 @@ router.post(
  *             schema:
  *               type: string
  */
-router.put("/:id", authMiddleware, checkOfferUpdateAccess, async (req, res) => {
+router.post("/:id/modify", authMiddleware, checkOfferUpdateAccess, async (req, res) => {
   try {
+    console.log("Hello")
     const id = Number(req.params.id);
-    const updatedOffer = await offerService.updateOffer(id, req.body);
-    res.json(updatedOffer);
+    
+    const allFields = {
+      state: req.body.state,
+      validityDate: req.body.validityDate,
+      indication: req.body.indication,
+      numberOfRequestedPieces: req.body.numberOfRequestedPieces ? parseInt(req.body.numberOfRequestedPieces, 10) : req.body.numberOfRequestedPieces,
+    };
+    
+    const updateData = Object.fromEntries(
+      Object.entries(allFields).filter(([_, value]) => value !== undefined && value !== '')
+    );
+    
+    const updatedOffer = await offerService.updateOffer(id, updateData);
+    
+    if (req.headers.accept && req.headers.accept.includes('application/json')) {
+      res.json(updatedOffer);
+    } else {
+      res.redirect('/offer?success=modified');
+    }
   } catch (error) {
     handleErrors(res, error);
   }
@@ -784,5 +802,24 @@ router.delete(
     }
   },
 );
+
+router.get("/:id/modify", authMiddleware, checkOfferUpdateAccess, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    
+    const offer = await offerService.getOfferById(id, false);
+
+    const jobSheet = await jobSheetService.getJobSheetById(offer.jobSheetId);
+    
+    res.render('015-2-RECRUTEUR-modifier_une_offre', {
+      title: 'Modifier une offre',
+      userType: getUserType(req.user),
+      offer: offer,
+      jobSheet: jobSheet
+    });
+  } catch (error) {
+    standardHandleErrors(res, error);
+  }
+});
 
 export { router as offerController };

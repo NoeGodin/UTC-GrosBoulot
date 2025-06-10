@@ -6,6 +6,8 @@ import {
   adminAuthMiddleware,
   authMiddleware,
 } from "../middlewares/auth.middleware.js";
+import { getUserType } from "../utils/helpers.js";
+import { offerService } from "../services/offer.service.js";
 const router = Router();
 
 /**
@@ -78,6 +80,45 @@ router.get("/", authMiddleware, async (req, res) => {
     res.json(organisations);
   } catch (error) {
     res.status(500).json({ message: "Database error occurred" });
+  }
+});
+
+router.get("/mine", authMiddleware, async (req, res) => {
+  try {
+    const userType = getUserType(req.user);
+
+    if (userType != "recruteur") {
+      return res.redirect("/");
+    }
+
+    const siren = req.user.recruiterOrganisationSiren;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 5;
+    const search = req.query.search || "";
+
+    const organisation = await organisationService.getOrganisationBySiren(siren);
+    const result = await offerService.getOffersByOrganisation(
+      siren,
+      page,
+      limit,
+      search,
+      false,
+    );
+
+    res.render("007-NORMAL-details_organisation", {
+      userType: userType,
+      organisation: organisation,
+      offers: result.offers.filter((o) => o.state === 'publiée'),
+      total: result.total,
+      totalPages: result.totalPages,
+      currentPage: result.currentPage,
+      limit: result.limit,
+      search: result.search,
+      organisationSiren: result.organisationSiren,
+      showExpired: false,
+    });
+  } catch (error) {
+    standardHandleErrors(res, error);
   }
 });
 

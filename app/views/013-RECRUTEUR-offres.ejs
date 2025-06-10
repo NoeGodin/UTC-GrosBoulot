@@ -100,7 +100,9 @@
                     <tbody>
                         <% if (offers && offers.length > 0) { %>
                             <% offers.forEach((offer, index) => { %>
-                                <tr data-offer-id="<%= offer.id %>">
+                                <tr data-offer-id="<%= offer.offerId %>" 
+                                    onclick="window.location.href = '/offer/<%= offer.offerId %>/modify'"
+                                >
                                     <th scope="row"><%= (currentPage - 1) * limit + index + 1 %></th>
                                     <td><%= offer.title %></td>
                                     <td><%= offer.location %></td>

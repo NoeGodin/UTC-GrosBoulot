@@ -158,10 +158,10 @@ const offerService = {
    * @returns {Promise<Object>} - l'offre avec les informations de l'organisation
    * @throws {Error} - Si l'offre n'existe pas
    */
-  async getOfferById(id) {
+  async getOfferById(id, publishedOnly = true) {
     try {
-      const [offerResult] = await pool.query(
-        `
+
+      const sqlQuery =  `
       SELECT 
         j.id AS jobSheetId, 
         j.title, 
@@ -187,10 +187,11 @@ const offerService = {
       FROM offers o
       LEFT JOIN job_sheets j ON o.jobSheetId = j.id
       LEFT JOIN organisations org ON j.organisationSiren = org.siren
-      WHERE o.id = ? AND o.state = 'publiée'
-    `,
-        [id],
-      );
+      WHERE o.id = ?` + (publishedOnly?" AND o.state = 'publiée'" : "");
+
+      const [offerResult] = await pool.query(sqlQuery, [id]);
+
+      if (publishedOnly)
 
       if (offerResult.length === 0) {
         throw new Error("Offer not found or not published");

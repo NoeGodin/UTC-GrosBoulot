@@ -7,7 +7,7 @@ import {
   authMiddleware,
 } from "../middlewares/auth.middleware.js";
 import { emailService } from "../services/mail.service.js";
-import { standardHandleErrors } from "../utils/helpers.js";
+import { getUserType, standardHandleErrors } from "../utils/helpers.js";
 
 const router = Router();
 
@@ -98,7 +98,10 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
 router.get("/profile", authMiddleware, async (req, res) => {
   try {
     const user = await userService.getUserByEmail(req.user.email);
-    res.render("006-NORMAL-mon_compte", { user });
+    res.render("006-NORMAL-mon_compte", { 
+      userType: getUserType(user),
+      user: user 
+    });
   } catch (error) {
     console.error("Erreur lors de l'affichage du profil:", error);
     res.status(500).render("006-NORMAL-mon_compte", {
