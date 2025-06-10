@@ -146,7 +146,6 @@ router.get("/", authMiddleware, async (req, res) => {
 router.get(
   "/form",
   authMiddleware,
-  checkOrganisationAccess,
   async (req, res) => {
     try {
       res.render("014-RECRUTEUR-ajouter_fiche_de_poste", {
