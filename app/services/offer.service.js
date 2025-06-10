@@ -238,7 +238,7 @@ const offerService = {
         [jobSheetId, state, validityDate, indication, numberOfRequestedPieces],
       );
 
-      return await this.getOfferById(insertResult.insertId);
+      return await this.getOfferById(insertResult.insertId, false);
     } catch (error) {
       throw error;
     }

@@ -22,7 +22,7 @@ const handleErrors = (res, error) => {
   const status = error.message.includes("not found") ? 404 : 400;
   return res
     .status(status)
-    .render("error", { code: status, message: error.message });
+    .json({ code: status, message: error.message });
 };
 
 /**
