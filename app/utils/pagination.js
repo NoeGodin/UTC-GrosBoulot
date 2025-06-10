@@ -63,6 +63,13 @@ export async function paginateQuery({
   }
 }
 
+function appendToQuery(sqlQuery, searchConditions) {
+  if (searchConditions.length <= 0)
+    return sqlQuery;
+  return sqlQuery + (sqlQuery.includes("WHERE")
+    ? ` AND (${searchConditions})`
+    : ` WHERE (${searchConditions})`);
+}
 
 function generateSearchFromObj(sqlQuery, searchObj) {
   if (searchObj.length == 0)
@@ -70,20 +77,28 @@ function generateSearchFromObj(sqlQuery, searchObj) {
       newSqlQuery: sqlQuery,
       sqlQueryParameterValues: []
     };
+  
+  const patternFilters = searchObj.filter((s) => !s.operator);
+  const operatorFilters = searchObj.filter((s) => s.operator);
 
   // S.field is safe as it is coder input
-  const searchConditions = searchObj
+  const patternSearchConditions = patternFilters
     .map((s) => `${s.field} LIKE ?`)
     .join(" AND ");
+  
+  const operatorSearchConditions = operatorFilters
+    .map((s) => `${s.field} ${s.operator} ?` )
+    .join(" AND ");
 
-  const newSqlQuery = sqlQuery + (sqlQuery.includes("WHERE")
-    ? ` AND (${searchConditions})`
-    : ` WHERE (${searchConditions})`);
+  let newSqlQuery = appendToQuery(sqlQuery, patternSearchConditions)
+  newSqlQuery = appendToQuery(newSqlQuery, operatorSearchConditions)
 
   //s.fieldValue is unsafe, but it will only be used in a prepared statement.
   return {
     newSqlQuery: newSqlQuery,
-    sqlQueryParameterValues: searchObj.map((s) => `%${s.fieldValue}%`)
+    sqlQueryParameterValues: patternFilters
+    .map((s) => `%${s.fieldValue}%`)
+    .concat(operatorFilters.map((s) => s.fieldValue))
   };
 }
 
@@ -98,9 +113,7 @@ function generateSearchFromStr(sqlQuery, searchString, searchFields) {
     .map((field) => `${field} LIKE ?`)
     .join(" OR ");
 
-  const newSqlQuery = sqlQuery +  (sqlQuery.includes("WHERE")
-    ? ` AND (${searchConditions})`
-    : ` WHERE (${searchConditions})`);
+  const newSqlQuery = appendToQuery(sqlQuery, searchConditions)
 
   return {
     newSqlQuery: newSqlQuery,

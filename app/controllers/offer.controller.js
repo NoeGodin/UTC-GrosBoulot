@@ -115,12 +115,16 @@ router.get("/", authMiddleware, async (req, res) => {
       const organisationName = req.query.organisationName || "";
       const offerName = req.query.offerName || "";
       const offerLocation = req.query.offerLocation || "";
+      const minSalary = parseInt(req.query.minSalary);
+      const maxSalary = parseInt(req.query.maxSalary);
 
       const search = [
         {field: "org.name", fieldValue: organisationName}, 
         {field: "j.title", fieldValue:  offerName}, 
-        {field: "j.location", fieldValue: offerLocation}, 
-      ].filter((s) => s.fieldValue != "");
+        {field: "j.location", fieldValue: offerLocation},
+        {field: "j.salaryRangeMin", fieldValue: minSalary, operator: ">="},
+        {field: "j.salaryRangeMax", fieldValue: maxSalary, operator: "<="},
+      ].filter((s) => s.fieldValue && s.fieldValue != "" && s.fieldValue != NaN);
 
       const result = await offerService.getAllOffers(page, limit, search);
 
@@ -133,7 +137,9 @@ router.get("/", authMiddleware, async (req, res) => {
         organisationName: organisationName,
         offerName: offerName,
         offerLocation: offerLocation,
-        limit: limit, // Ajouter la limite dans les données du template
+        limit: limit, // Ajouter la limite dans les données du template,
+        minSalary: minSalary,
+        maxSalary: maxSalary
       });
     }
   } catch (error) {

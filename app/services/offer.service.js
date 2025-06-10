@@ -16,6 +16,8 @@ const offerService = {
         j.location, 
         j.description,
         j.organisationSiren,
+        j.salaryRangeMin,
+        j.salaryRangeMax,
         o.id AS offerId, 
         o.jobSheetId AS offerJobSheetId, 
         o.createdAt, 

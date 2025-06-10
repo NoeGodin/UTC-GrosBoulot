@@ -21,7 +21,6 @@
             <form id="searchForm" action="/offer" method="GET">
                 <div class="d-flex align-items-center gap-2">
                     
-                    <!-- Organisation field with icon -->
                     <div class="input-group flex-grow-1">
                     <span class="input-group-text bg-primary">
                         <i class="bi bi-building text-white"></i>
@@ -29,7 +28,6 @@
                     <input class="form-control" name="organisationName" placeholder="Organisation" value="<%= organisationName || '' %>">
                     </div>
 
-                    <!-- Offer name field with icon -->
                     <div class="input-group flex-grow-1">
                     <span class="input-group-text bg-primary">
                         <i class="bi bi-briefcase text-white"></i>
@@ -37,7 +35,6 @@
                     <input class="form-control" name="offerName" placeholder="Intitulé" value="<%= offerName || '' %>">
                     </div>
 
-                    <!-- Location field with icon -->
                     <div class="input-group flex-grow-1">
                     <span class="input-group-text bg-primary">
                         <i class="bi bi-geo-alt text-white"></i>
@@ -45,13 +42,20 @@
                     <input class="form-control" name="offerLocation" placeholder="Lieu" value="<%= offerLocation || '' %>">
                     </div>
 
-                    <!-- Search button -->
                     <button type="submit" class="btn btn-primary">
                     <i class="bi bi-search"></i>
                     </button>
-
-                    <!-- Filter icon -->
-                    <i class="bi bi-filter fs-3 text-primary"></i>
+                </div>
+                <div class="d-flex align-items-center gap-2 mt-2">
+                    <div class="form-floating mb-3">
+                        <!-- 0 is falsy so it is not shown, but != NaN should be true idk-->
+                        <input type="number" name="minSalary" id="minSalary" class="form-control" step="1000" value="<%=(parseInt(minSalary) != NaN)?minSalary:''%>">
+                        <label for="minSalary">Salaire minimum (€)</label>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <input type="number" name="maxSalary" id="maxSalary" class="form-control" step="1000" value="<%=(parseInt(maxSalary) != NaN)?maxSalary:''%>">
+                        <label for="minSalary">Salaire maximum (€)</label>
+                    </div>
                 </div>
             </form>
 
@@ -62,6 +66,7 @@
                         <th scope="col">Nom organisation</th>
                         <th scope="col">Intitulé</th>
                         <th scope="col">Lieu</th>
+                        <th scope="col">Salaire annuel</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -72,6 +77,7 @@
                                 <td><%= offer.organisationName %></td>
                                 <td><%= offer.title %></td>
                                 <td><%= offer.location %></td>
+                                <td><%= offer.salaryRangeMin %>€ - <%= offer.salaryRangeMax %>€ </td>
                             </tr>
                         <% }); %>
                     <% } else { %>
@@ -103,14 +109,6 @@
             </nav>
         </div>
     </main>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            document.querySelector('.bi-filter').addEventListener('click', function() {
-                alert('Fonctionnalité de filtres avancés à implémenter');
-            });
-        });
-    </script>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
 </body>
