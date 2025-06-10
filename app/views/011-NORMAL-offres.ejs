@@ -11,6 +11,17 @@
 </head>
 
 <body>
+    <style>
+        #advancedFilterDiv ~ div {
+            max-height: 0px;
+            overflow: hidden;
+            transition: max-height 0.2s ease-out;
+        }
+        #advancedFilterDiv:has(#advancedFilterBtn:checked) ~ div {
+            max-height: 100vh;
+            transition: max-height 0.2s ease-in;
+        }
+    </style>
     <%- include('header', { userType: userType }) %>
     <main>
         <h1><%= title %></h1>
@@ -19,40 +30,46 @@
                 <a class="btn btn-secondary w-25" href="/request-recruiter/form">Recruter / Devenir Recruteur</a>
             <% } %>
             <form id="searchForm" action="/offer" method="GET">
-                <div class="d-flex align-items-center gap-2">
-                    
+                <div class="d-flex align-items-center gap-2"> 
                     <div class="input-group flex-grow-1">
-                    <span class="input-group-text bg-primary">
-                        <i class="bi bi-building text-white"></i>
-                    </span>
-                    <input class="form-control" name="organisationName" placeholder="Organisation" value="<%= organisationName || '' %>">
-                    </div>
-
-                    <div class="input-group flex-grow-1">
-                    <span class="input-group-text bg-primary">
-                        <i class="bi bi-briefcase text-white"></i>
-                    </span>
-                    <input class="form-control" name="offerName" placeholder="Intitulé" value="<%= offerName || '' %>">
-                    </div>
-
-                    <div class="input-group flex-grow-1">
-                    <span class="input-group-text bg-primary">
-                        <i class="bi bi-geo-alt text-white"></i>
-                    </span>
-                    <input class="form-control" name="offerLocation" placeholder="Lieu" value="<%= offerLocation || '' %>">
+                        <span class="input-group-text bg-primary">
+                            <i class="bi bi-briefcase text-white"></i>
+                        </span>
+                        <input class="form-control" name="offerName" placeholder="Intitulé" value="<%= offerName || '' %>">
                     </div>
 
                     <button type="submit" class="btn btn-primary">
                     <i class="bi bi-search"></i>
                     </button>
                 </div>
-                <div class="d-flex align-items-center gap-2 mt-2">
-                    <div class="form-floating mb-3">
+                <div id="advancedFilterDiv" class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" value="" id="advancedFilterBtn">
+                    <label class="form-check-label" for="advancedFilterBtn">
+                        Filtres avancés
+                    </label>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="input-group">
+                        <span class="input-group-text bg-primary">
+                            <i class="bi bi-building text-white"></i>
+                        </span>
+                        <input class="form-control" name="organisationName" placeholder="Organisation" value="<%= organisationName || '' %>">
+                    </div>
+
+                    <div class="input-group">
+                        <span class="input-group-text bg-primary">
+                            <i class="bi bi-geo-alt text-white"></i>
+                        </span>
+                        <input class="form-control" name="offerLocation" placeholder="Lieu" value="<%= offerLocation || '' %>">
+                    </div>
+
+                    <div class="input-group form-floating mb-3">
                         <!-- 0 is falsy so it is not shown, but != NaN should be true idk-->
                         <input type="number" name="minSalary" id="minSalary" class="form-control" step="1000" value="<%=(parseInt(minSalary) != NaN)?minSalary:''%>">
                         <label for="minSalary">Salaire minimum (€)</label>
                     </div>
-                    <div class="form-floating mb-3">
+                    <div class="input-group form-floating mb-3">
                         <input type="number" name="maxSalary" id="maxSalary" class="form-control" step="1000" value="<%=(parseInt(maxSalary) != NaN)?maxSalary:''%>">
                         <label for="minSalary">Salaire maximum (€)</label>
                     </div>
