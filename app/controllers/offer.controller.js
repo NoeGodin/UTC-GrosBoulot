@@ -20,9 +20,7 @@ const router = Router();
 // Gérer les erreurs de manière cohérente
 const handleErrors = (res, error) => {
   const status = error.message.includes("not found") ? 404 : 400;
-  return res
-    .status(status)
-    .json({ code: status, message: error.message });
+  return res.status(status).json({ code: status, message: error.message });
 };
 
 /**
@@ -86,9 +84,9 @@ router.get("/", authMiddleware, async (req, res) => {
           page,
           limit,
           search,
-          showExpired
-        ), 
-        organisationService.getOrganisationBySiren(organisationSiren)
+          showExpired,
+        ),
+        organisationService.getOrganisationBySiren(organisationSiren),
       ]);
 
       res.render("013-RECRUTEUR-offres", {
@@ -100,10 +98,9 @@ router.get("/", authMiddleware, async (req, res) => {
         totalPages: result.totalPages,
         search: result.search,
         limit: limit,
-        showExpired: showExpired
+        showExpired: showExpired,
       });
     } else {
-
       /*
         Search field order
         ,
@@ -119,12 +116,14 @@ router.get("/", authMiddleware, async (req, res) => {
       const maxSalary = parseInt(req.query.maxSalary);
 
       const search = [
-        {field: "org.name", fieldValue: organisationName}, 
-        {field: "j.title", fieldValue:  offerName}, 
-        {field: "j.location", fieldValue: offerLocation},
-        {field: "j.salaryRangeMin", fieldValue: minSalary, operator: ">="},
-        {field: "j.salaryRangeMax", fieldValue: maxSalary, operator: "<="},
-      ].filter((s) => s.fieldValue && s.fieldValue != "" && s.fieldValue != NaN);
+        { field: "org.name", fieldValue: organisationName },
+        { field: "j.title", fieldValue: offerName },
+        { field: "j.location", fieldValue: offerLocation },
+        { field: "j.salaryRangeMin", fieldValue: minSalary, operator: ">=" },
+        { field: "j.salaryRangeMax", fieldValue: maxSalary, operator: "<=" },
+      ].filter(
+        (s) => s.fieldValue && s.fieldValue != "" && s.fieldValue != NaN,
+      );
 
       const result = await offerService.getAllOffers(page, limit, search);
 
@@ -139,7 +138,7 @@ router.get("/", authMiddleware, async (req, res) => {
         offerLocation: offerLocation,
         limit: limit, // Ajouter la limite dans les données du template,
         minSalary: minSalary,
-        maxSalary: maxSalary
+        maxSalary: maxSalary,
       });
     }
   } catch (error) {
@@ -196,18 +195,19 @@ router.get("/form", authMiddleware, checkRecruiterAccess, async (req, res) => {
     if (!organisationSiren) {
       return res.render("error", {
         code: 405,
-        message: "Vous devez être associé à une organisation pour créer une offre"
+        message:
+          "Vous devez être associé à une organisation pour créer une offre",
       });
     }
 
-    const jobSheets = await jobSheetService.getJobSheetsByOrganisation(organisationSiren);
+    const jobSheets =
+      await jobSheetService.getJobSheetsByOrganisation(organisationSiren);
 
     res.render("015-RECRUTEUR-poster_une_offre", {
       title: "Poster une offre",
       userType: "recruteur",
       jobSheets: jobSheets,
     });
-
   } catch (error) {
     standardHandleErrors(res, error);
   }
@@ -325,7 +325,8 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
     const limit = parseInt(req.query.limit) || 5;
     const search = req.query.search || "";
 
-    const organisation = await organisationService.getOrganisationBySiren(siren);
+    const organisation =
+      await organisationService.getOrganisationBySiren(siren);
     const result = await offerService.getOffersByOrganisation(
       siren,
       page,
@@ -334,7 +335,7 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
       false,
     );
 
-/*     if (isAdmin || isOwnOrganisation) {
+    /*     if (isAdmin || isOwnOrganisation) {
       res.render("007-NORMAL-offres_organisation", {
         title: "Poster une offre",
         userType: "recruteur",
@@ -345,7 +346,7 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
     res.render("007-NORMAL-details_organisation", {
       userType: getUserType(req.user),
       organisation: organisation,
-      offers: result.offers.filter((o) => o.state === 'publiée'),
+      offers: result.offers.filter((o) => o.state === "publiée"),
       total: result.total,
       totalPages: result.totalPages,
       currentPage: result.currentPage,
@@ -415,20 +416,18 @@ router.get("/:id", authMiddleware, async (req, res) => {
     const result = await candidacyService.getCandidaciesByOffer(
       id,
       req.params.page || 1,
-      req.params.limit || 10
-    )
+      req.params.limit || 10,
+    );
 
     const candidacies = await Promise.all(
-      result.candidacies.map(
-        async (c) => {
-          const user = await userService.getUserByEmail(c.email);
-          return {
-            ...c,
-            firstName: user.firstName,
-            lastName: user.lastName
-          };
-        }
-      )
+      result.candidacies.map(async (c) => {
+        const user = await userService.getUserByEmail(c.email);
+        return {
+          ...c,
+          firstName: user.firstName,
+          lastName: user.lastName,
+        };
+      }),
     );
 
     return res.render("012-RECRUTEUR-details_offres", {
@@ -439,9 +438,8 @@ router.get("/:id", authMiddleware, async (req, res) => {
       total: result.pagination.total,
       totalPages: result.pagination.totalPages,
       currentPage: result.pagination.page,
-      limit: result.pagination.limit
+      limit: result.pagination.limit,
     });
-
   } catch (error) {
     standardHandleErrors(res, error);
   }
@@ -720,33 +718,45 @@ router.post(
  *             schema:
  *               type: string
  */
-router.post("/:id/modify", authMiddleware, checkOfferUpdateAccess, async (req, res) => {
-  try {
-    console.log("Hello")
-    const id = Number(req.params.id);
-    
-    const allFields = {
-      state: req.body.state,
-      validityDate: req.body.validityDate,
-      indication: req.body.indication,
-      numberOfRequestedPieces: req.body.numberOfRequestedPieces ? parseInt(req.body.numberOfRequestedPieces, 10) : req.body.numberOfRequestedPieces,
-    };
-    
-    const updateData = Object.fromEntries(
-      Object.entries(allFields).filter(([_, value]) => value !== undefined && value !== '')
-    );
-    
-    const updatedOffer = await offerService.updateOffer(id, updateData);
-    
-    if (req.headers.accept && req.headers.accept.includes('application/json')) {
-      res.json(updatedOffer);
-    } else {
-      res.redirect('/offer?success=modified');
+router.post(
+  "/:id/modify",
+  authMiddleware,
+  checkOfferUpdateAccess,
+  async (req, res) => {
+    try {
+      console.log("Hello");
+      const id = Number(req.params.id);
+
+      const allFields = {
+        state: req.body.state,
+        validityDate: req.body.validityDate,
+        indication: req.body.indication,
+        numberOfRequestedPieces: req.body.numberOfRequestedPieces
+          ? parseInt(req.body.numberOfRequestedPieces, 10)
+          : req.body.numberOfRequestedPieces,
+      };
+
+      const updateData = Object.fromEntries(
+        Object.entries(allFields).filter(
+          ([_, value]) => value !== undefined && value !== "",
+        ),
+      );
+
+      const updatedOffer = await offerService.updateOffer(id, updateData);
+
+      if (
+        req.headers.accept &&
+        req.headers.accept.includes("application/json")
+      ) {
+        res.json(updatedOffer);
+      } else {
+        res.redirect("/offer?success=modified");
+      }
+    } catch (error) {
+      handleErrors(res, error);
     }
-  } catch (error) {
-    handleErrors(res, error);
-  }
-});
+  },
+);
 
 /**
  * @swagger
@@ -809,23 +819,28 @@ router.delete(
   },
 );
 
-router.get("/:id/modify", authMiddleware, checkOfferUpdateAccess, async (req, res) => {
-  try {
-    const id = Number(req.params.id);
-    
-    const offer = await offerService.getOfferById(id, false);
+router.get(
+  "/:id/modify",
+  authMiddleware,
+  checkOfferUpdateAccess,
+  async (req, res) => {
+    try {
+      const id = Number(req.params.id);
 
-    const jobSheet = await jobSheetService.getJobSheetById(offer.jobSheetId);
-    
-    res.render('015-2-RECRUTEUR-modifier_une_offre', {
-      title: 'Modifier une offre',
-      userType: getUserType(req.user),
-      offer: offer,
-      jobSheet: jobSheet
-    });
-  } catch (error) {
-    standardHandleErrors(res, error);
-  }
-});
+      const offer = await offerService.getOfferById(id, false);
+
+      const jobSheet = await jobSheetService.getJobSheetById(offer.jobSheetId);
+
+      res.render("015-2-RECRUTEUR-modifier_une_offre", {
+        title: "Modifier une offre",
+        userType: getUserType(req.user),
+        offer: offer,
+        jobSheet: jobSheet,
+      });
+    } catch (error) {
+      standardHandleErrors(res, error);
+    }
+  },
+);
 
 export { router as offerController };

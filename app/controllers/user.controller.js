@@ -98,9 +98,9 @@ router.get("/", adminAuthMiddleware, async (req, res) => {
 router.get("/profile", authMiddleware, async (req, res) => {
   try {
     const user = await userService.getUserByEmail(req.user.email);
-    res.render("006-NORMAL-mon_compte", { 
+    res.render("006-NORMAL-mon_compte", {
       userType: getUserType(user),
-      user: user 
+      user: user,
     });
   } catch (error) {
     console.error("Erreur lors de l'affichage du profil:", error);
@@ -175,6 +175,7 @@ router.post("/profile/update", authMiddleware, async (req, res) => {
 
     res.render("006-NORMAL-mon_compte", {
       user: updatedUser,
+      userType: "normal",
       success: "Profil mis à jour avec succès",
     });
   } catch (error) {
@@ -183,6 +184,7 @@ router.post("/profile/update", authMiddleware, async (req, res) => {
     const user = await userService.getUserByEmail(req.user.email);
     res.render("006-NORMAL-mon_compte", {
       user: user,
+      userType: "normal",
       error: "Erreur lors de la mise à jour du profil",
     });
   }

@@ -162,8 +162,8 @@ const offerService = {
    */
   async getOfferById(id, publishedOnly = true) {
     try {
-
-      const sqlQuery =  `
+      const sqlQuery =
+        `
       SELECT 
         j.id AS jobSheetId, 
         j.title, 
@@ -189,15 +189,14 @@ const offerService = {
       FROM offers o
       LEFT JOIN job_sheets j ON o.jobSheetId = j.id
       LEFT JOIN organisations org ON j.organisationSiren = org.siren
-      WHERE o.id = ?` + (publishedOnly?" AND o.state = 'publiée'" : "");
+      WHERE o.id = ?` + (publishedOnly ? " AND o.state = 'publiée'" : "");
 
       const [offerResult] = await pool.query(sqlQuery, [id]);
 
       if (publishedOnly)
-
-      if (offerResult.length === 0) {
-        throw new Error("Offer not found or not published");
-      }
+        if (offerResult.length === 0) {
+          throw new Error("Offer not found or not published");
+        }
 
       return offerResult[0];
     } catch (error) {
