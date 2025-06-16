@@ -94,7 +94,6 @@ router.get("/mine", authMiddleware, async (req, res) => {
     const siren = req.user.recruiterOrganisationSiren;
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5;
-    const search = req.query.search || "";
 
     const organisation =
       await organisationService.getOrganisationBySiren(siren);
@@ -102,11 +101,11 @@ router.get("/mine", authMiddleware, async (req, res) => {
       siren,
       page,
       limit,
-      [{ field: "o.state", fieldValue: "publiée", operator: "=" }],
+      [{ field: "o.state", operator: "=", fieldValue: "publiée" }],
       false
     );
 
-    //TODO: gérer les offres expirées
+    console.log(page);
 
     res.render("007-RECRUTEUR-details_organisation", {
       userType: userType,
@@ -116,7 +115,6 @@ router.get("/mine", authMiddleware, async (req, res) => {
       totalPages: result.totalPages,
       currentPage: result.currentPage,
       limit: result.limit,
-      search: result.search,
       organisationSiren: result.organisationSiren,
       showExpired: false,
     });

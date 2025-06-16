@@ -64,19 +64,19 @@
                         <nav>
                             <ul class="pagination justify-content-center">
                                 <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %> <%= totalPages===0 ? 'd-none' : '' %>">
-                                    <a class="page-link" href="/offer/organisation/mine?page=<%= currentPage - 1 %>&search=<%= search || '' %>&limit=<%= limit %>" aria-label="Précédent">
+                                    <a class="page-link" href="/organisation/mine?page=<%= currentPage - 1 %>&limit=<%= limit %>" aria-label="Précédent">
                                         <span aria-hidden="true">&lt;</span>
                                     </a>
                                 </li>
 
                                 <% for(let i = 1; i <= totalPages; i++) { %>
                                     <li class="page-item <%= i === currentPage ? 'active' : '' %>">
-                                        <a class="page-link" href="/offer/organisation/mine?page=<%= i %>&search=<%= search || '' %>&limit=<%= limit %>"><%= i %></a>
+                                        <a class="page-link" href="/organisation/mine?page=<%= i %>&limit=<%= limit %>"><%= i %></a>
                                     </li>
                                 <% } %>
 
                                 <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %> <%= totalPages===0 ? 'd-none' : '' %>">
-                                    <a class="page-link" href="/offer/organisation/mine?page=<%= currentPage + 1 %>&search=<%= search || '' %>&limit=<%= limit %>" aria-label="Suivant">
+                                    <a class="page-link" href="/organisation/mine?page=<%= currentPage + 1 %>&limit=<%= limit %>" aria-label="Suivant">
                                         <span aria-hidden="true">&gt;</span>
                                     </a>
                                 </li>

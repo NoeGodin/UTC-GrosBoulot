@@ -320,7 +320,9 @@ router.get("/form", authMiddleware, checkRecruiterAccess, async (req, res) => {
  */
 router.get("/organisation/:siren", authMiddleware, async (req, res) => {
   try {
-    const { siren } = req.params;
+    const siren = parseInt(req.params.siren);
+    if (!siren) throw Error(`Siren "${req.params.siren}" invalide.`);
+
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 5;
 
@@ -333,8 +335,6 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
       [{ field: "o.state", operator: "=", fieldValue: "publiée" }],
       false
     );
-
-    console.log(organisation);
 
     /*     if (isAdmin || isOwnOrganisation) {
       res.render("007-NORMAL-offres_organisation", {
