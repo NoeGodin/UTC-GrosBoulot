@@ -43,7 +43,11 @@
                     </button>
                 </div>
                 <div id="advancedFilterDiv" class="form-check mt-2">
-                    <input class="form-check-input" type="checkbox" value="" id="advancedFilterBtn">
+                    <input class="form-check-input" type="checkbox" id="advancedFilterBtn" name="advancedFilterBtn"
+                    <% if (advancedFilterBtn || organisationName || offerLocation || minSalary || maxSalary) { %>
+                        checked
+                    <% } %>
+                    >
                     <label class="form-check-label" for="advancedFilterBtn">
                         Filtres avancés
                     </label>

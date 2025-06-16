@@ -138,6 +138,7 @@ router.get("/", authMiddleware, async (req, res) => {
         userType: getUserType(req.user),
         currentPage: result.currentPage,
         totalPages: result.totalPages,
+        advancedFilterBtn: req.query.advancedFilterBtn,
         organisationName: organisationName,
         offerName: offerName,
         offerLocation: offerLocation,
