@@ -11,7 +11,11 @@ import {
   checkCandidacyAccess,
 } from "../middlewares/granular/candidacy.middleware.js";
 import { handleUploadError, upload } from "../utils/file.js";
-import { standardHandleErrors } from "../utils/helpers.js";
+import {
+  emailValidator,
+  offerIdValidator,
+  standardHandleErrors,
+} from "../utils/helpers.js";
 
 const router = Router();
 
@@ -60,6 +64,8 @@ const router = Router();
 router.get(
   "/view/:email/:offerId",
   authMiddleware,
+  emailValidator,
+  offerIdValidator,
   checkCandidacyAccess,
   async (req, res) => {
     try {
@@ -198,25 +204,30 @@ router.get("/form", authMiddleware, async (req, res) => {
  *       500:
  *         description: Erreur lors du chargement du formulaire
  */
-router.get("/form/:offerId", authMiddleware, async (req, res) => {
-  try {
-    const email = req.user.email;
-    const id = Number(req.params.offerId);
-    const offer = await offerService.getOfferById(id);
-    const candidacy = await candidacyService.getCandidacy(email, id);
-    if (candidacy) res.redirect("/candidacy/view/" + email + "/" + id);
+router.get(
+  "/form/:offerId",
+  authMiddleware,
+  offerIdValidator,
+  async (req, res) => {
+    try {
+      const email = req.user.email;
+      const id = Number(req.params.offerId);
+      const offer = await offerService.getOfferById(id);
+      const candidacy = await candidacyService.getCandidacy(email, id);
+      if (candidacy) res.redirect("/candidacy/view/" + email + "/" + id);
 
-    res.render("008-1-NORMAL-candidacy_form", {
-      offer: offer,
-      errorMessage: null,
-    });
-  } catch (error) {
-    res.render("008-1-NORMAL-candidacy_form", {
-      offer: {},
-      errorMessage: error.message,
-    });
+      res.render("008-1-NORMAL-candidacy_form", {
+        offer: offer,
+        errorMessage: null,
+      });
+    } catch (error) {
+      res.render("008-1-NORMAL-candidacy_form", {
+        offer: {},
+        errorMessage: error.message,
+      });
+    }
   }
-});
+);
 
 /**
  * @swagger
@@ -296,6 +307,7 @@ router.get("/form/:offerId", authMiddleware, async (req, res) => {
 router.get(
   "/offer/:offerId",
   authMiddleware,
+  offerIdValidator,
   checkOfferAccess,
   async (req, res) => {
     try {
@@ -354,6 +366,8 @@ router.get(
 router.post(
   "/delete/:email/:offerId",
   authMiddleware,
+  emailValidator,
+  offerIdValidator,
   checkCandidacyAccess,
   async (req, res) => {
     try {
@@ -565,6 +579,8 @@ router.post("/", authMiddleware, upload.any(), async (req, res) => {
 router.put(
   "/:email/:offerId",
   authMiddleware,
+  emailValidator,
+  offerIdValidator,
   checkOfferAccess,
   async (req, res) => {
     try {

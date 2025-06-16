@@ -8,7 +8,7 @@ import {
   checkJobSheetAccessById,
   checkJobSheetUpdateAccess,
 } from "../middlewares/granular/jobsheet.middleware.js";
-import { standardHandleErrors } from "../utils/helpers.js";
+import { idValidator, standardHandleErrors } from "../utils/helpers.js";
 const router = Router();
 
 /**
@@ -143,21 +143,17 @@ router.get("/", authMiddleware, async (req, res) => {
  *                   type: string
  *                   example: "error occurred"
  */
-router.get(
-  "/form",
-  authMiddleware,
-  async (req, res) => {
-    try {
-      res.render("014-RECRUTEUR-ajouter_fiche_de_poste", {
-        title: "Poster une fiche de poste",
-        userType: "recruteur",
-        organisation: req.user.recruiterOrganisationSiren,
-      });
-    } catch (error) {
-      standardHandleErrors(res, error);
-    }
-  },
-);
+router.get("/form", authMiddleware, async (req, res) => {
+  try {
+    res.render("014-RECRUTEUR-ajouter_fiche_de_poste", {
+      title: "Poster une fiche de poste",
+      userType: "recruteur",
+      organisation: req.user.recruiterOrganisationSiren,
+    });
+  } catch (error) {
+    standardHandleErrors(res, error);
+  }
+});
 
 /**
  * @swagger
@@ -266,7 +262,7 @@ router.get(
  *                 message:
  *                   type: string
  */
-router.get("/:id", authMiddleware, async (req, res) => {
+router.get("/:id", authMiddleware, idValidator, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const jobSheet = await jobSheetService.getJobSheetById(id);
@@ -734,19 +730,20 @@ router.post("/", authMiddleware, async (req, res) => {
 router.put(
   "/:id",
   authMiddleware,
+  idValidator,
   checkJobSheetUpdateAccess,
   async (req, res) => {
     try {
       const id = Number(req.params.id);
       const updatedJobSheet = await jobSheetService.updateJobSheet(
         id,
-        req.body,
+        req.body
       );
       res.json(updatedJobSheet);
     } catch (error) {
       handleErrors(res, error);
     }
-  },
+  }
 );
 
 /**
@@ -819,6 +816,7 @@ router.put(
 router.delete(
   "/:id",
   authMiddleware,
+  idValidator,
   checkJobSheetAccessById,
   async (req, res) => {
     try {
@@ -828,7 +826,7 @@ router.delete(
     } catch (error) {
       handleErrors(res, error);
     }
-  },
+  }
 );
 
 export { router as jobSheetController };

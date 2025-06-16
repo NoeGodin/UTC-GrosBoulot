@@ -11,7 +11,11 @@ import {
   checkCanRequestRecruiter,
 } from "../middlewares/granular/request_recruiter.middleware.js";
 import { organisationService } from "../services/organisation.service.js";
-import { standardHandleErrors } from "../utils/helpers.js";
+import {
+  emailValidator,
+  sirenValidator,
+  standardHandleErrors,
+} from "../utils/helpers.js";
 
 const router = Router();
 
@@ -129,7 +133,7 @@ router.get(
       error: null,
       organisations: organisations,
     });
-  },
+  }
 );
 
 /**
@@ -209,7 +213,7 @@ router.post(
         organisations: organisations,
       });
     }
-  },
+  }
 );
 
 /**
@@ -268,6 +272,8 @@ router.post(
 router.post(
   "/status/:email/:organisationSiren",
   adminAuthMiddleware,
+  emailValidator,
+  sirenValidator,
   async (req, res) => {
     try {
       const email = req.params.email;
@@ -278,7 +284,7 @@ router.post(
         await requestRecruiterService.updateRequestRecruiterStatus(
           email,
           organisationSiren,
-          status,
+          status
         );
 
       //res.json(updatedRequest);
@@ -286,7 +292,7 @@ router.post(
     } catch (error) {
       standardHandleErrors(res, error);
     }
-  },
+  }
 );
 
 export { router as requestRecruiterController };

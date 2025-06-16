@@ -10,7 +10,7 @@ import {
   checkCanRequest,
   checkNotRecruiter,
 } from "../middlewares/granular/request_organisation.middleware.js";
-import { standardHandleErrors } from "../utils/helpers.js";
+import { sirenValidator, standardHandleErrors } from "../utils/helpers.js";
 
 const router = Router();
 
@@ -179,7 +179,7 @@ router.get(
         errorMessage: error.message,
       });
     }
-  },
+  }
 );
 
 /**
@@ -297,7 +297,7 @@ router.post(
     } catch (error) {
       standardHandleErrors(res, error);
     }
-  },
+  }
 );
 
 /**
@@ -363,24 +363,29 @@ router.post(
  *       500:
  *         description: Erreur interne du serveur
  */
-router.post("/:siren/status", adminAuthMiddleware, async (req, res) => {
-  try {
-    const siren = Number(req.params.siren);
-    const { status } = req.body;
+router.post(
+  "/:organisationSiren/status",
+  adminAuthMiddleware,
+  sirenValidator,
+  async (req, res) => {
+    try {
+      const siren = Number(req.params.organisationSiren);
+      const { status } = req.body;
 
-    if (!status) {
-      standardHandleErrors(res, { message: "Status is required." });
-      return;
+      if (!status) {
+        standardHandleErrors(res, { message: "Status is required." });
+        return;
+      }
+
+      await requestOrganisationService.updateRequestOrganisationStatus(
+        siren,
+        status
+      );
+      res.redirect("/request-organisation");
+    } catch (error) {
+      standardHandleErrors(res, error);
     }
-
-    await requestOrganisationService.updateRequestOrganisationStatus(
-      siren,
-      status,
-    );
-    res.redirect("/request-organisation");
-  } catch (error) {
-    standardHandleErrors(res, error);
   }
-});
+);
 
 export { router as requestOrganisationController };

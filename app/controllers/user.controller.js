@@ -7,7 +7,11 @@ import {
   authMiddleware,
 } from "../middlewares/auth.middleware.js";
 import { emailService } from "../services/mail.service.js";
-import { getUserType, standardHandleErrors } from "../utils/helpers.js";
+import {
+  emailValidator,
+  getUserType,
+  standardHandleErrors,
+} from "../utils/helpers.js";
 
 const router = Router();
 
@@ -283,7 +287,7 @@ router.post("/profile/update", authMiddleware, async (req, res) => {
  *       500:
  *         description: Erreur interne du serveur
  */
-router.get("/:email", adminAuthMiddleware, async (req, res) => {
+router.get("/:email", adminAuthMiddleware, emailValidator, async (req, res) => {
   try {
     const user = await userService.getUserByEmail(req.params.email);
 
@@ -295,18 +299,23 @@ router.get("/:email", adminAuthMiddleware, async (req, res) => {
   }
 });
 
-router.post("/:email", adminAuthMiddleware, async (req, res) => {
-  try {
-    const updatedUser = await userService.updateUser(req.params.email, {
-      firstName: req.body.firstName,
-      lastName: req.body.lastName,
-      mobile: req.body.mobile,
-    });
-    res.render("017-BACKOFFICE-details_users", { user: updatedUser });
-  } catch (error) {
-    standardHandleErrors(res, error);
+router.post(
+  "/:email",
+  adminAuthMiddleware,
+  emailValidator,
+  async (req, res) => {
+    try {
+      const updatedUser = await userService.updateUser(req.params.email, {
+        firstName: req.body.firstName,
+        lastName: req.body.lastName,
+        mobile: req.body.mobile,
+      });
+      res.render("017-BACKOFFICE-details_users", { user: updatedUser });
+    } catch (error) {
+      standardHandleErrors(res, error);
+    }
   }
-});
+);
 
 /**
  * @swagger
@@ -373,14 +382,19 @@ router.post("/:email", adminAuthMiddleware, async (req, res) => {
  *                 message:
  *                   type: string
  */
-router.post("/delete/:email/", adminAuthMiddleware, async (req, res) => {
-  try {
-    await userService.deleteUser(req.params.email);
-    res.redirect("/user");
-  } catch (error) {
-    standardHandleErrors(res, error);
+router.post(
+  "/delete/:email/",
+  adminAuthMiddleware,
+  emailValidator,
+  async (req, res) => {
+    try {
+      await userService.deleteUser(req.params.email);
+      res.redirect("/user");
+    } catch (error) {
+      standardHandleErrors(res, error);
+    }
   }
-});
+);
 
 /**
  * @swagger
@@ -475,20 +489,25 @@ router.post("/delete/:email/", adminAuthMiddleware, async (req, res) => {
  *                 message:
  *                   type: string
  */
-router.post("/promote-admin/:email/", adminAuthMiddleware, async (req, res) => {
-  try {
-    const { email } = req.params;
+router.post(
+  "/promote-admin/:email/",
+  adminAuthMiddleware,
+  emailValidator,
+  async (req, res) => {
+    try {
+      const { email } = req.params;
 
-    const updatedUser = await userService.updateUser(email, {
-      isAdmin: true,
-    });
-    await emailService.sendAdminRightValidatedMail({
-      email: email,
-    });
-    res.redirect("/user");
-  } catch (error) {
-    standardHandleErrors(res, error);
+      const updatedUser = await userService.updateUser(email, {
+        isAdmin: true,
+      });
+      await emailService.sendAdminRightValidatedMail({
+        email: email,
+      });
+      res.redirect("/user");
+    } catch (error) {
+      standardHandleErrors(res, error);
+    }
   }
-});
+);
 
 export { router as userController };

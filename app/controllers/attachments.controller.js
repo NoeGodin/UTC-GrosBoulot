@@ -10,7 +10,11 @@ import {
   checkAttachmentAccessById,
   checkAttachmentOwnership,
 } from "../middlewares/granular/attachment.middleware.js";
-import { standardHandleErrors } from "../utils/helpers.js";
+import {
+  emailValidator,
+  offerIdValidator,
+  standardHandleErrors,
+} from "../utils/helpers.js";
 
 const router = Router();
 
@@ -136,6 +140,8 @@ const handleErrors = (res, error) => {
  */
 router.get(
   "/offer/:offerId/user/:email",
+  offerIdValidator,
+  emailValidator,
   authMiddleware,
   checkAttachmentAccessByOfferAndUser,
   async (req, res) => {
@@ -145,14 +151,14 @@ router.get(
 
       const attachments = await attachmentService.getAttachmentsByUserAndOffer(
         userEmail,
-        offerId,
+        offerId
       );
 
       res.zip(attachments, `${userEmail}-${offerId}.zip`);
     } catch (error) {
       standardHandleErrors(res, error);
     }
-  },
+  }
 );
 
 /**
@@ -270,7 +276,7 @@ router.get(
     } catch (error) {
       handleErrors(res, error);
     }
-  },
+  }
 );
 
 /**
@@ -384,7 +390,7 @@ router.get(
     } catch (error) {
       handleErrors(res, error);
     }
-  },
+  }
 );
 
 /**
@@ -465,7 +471,7 @@ router.delete(
     } catch (error) {
       handleErrors(res, error);
     }
-  },
+  }
 );
 
 /**

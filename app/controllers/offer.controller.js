@@ -11,7 +11,12 @@ import {
 } from "../middlewares/granular/offer.middleware.js";
 import { jobSheetService } from "../services/jobsheet.service.js";
 import { organisationService } from "../services/organisation.service.js";
-import { getUserType, standardHandleErrors } from "../utils/helpers.js";
+import {
+  getUserType,
+  idValidator,
+  sirenValidator,
+  standardHandleErrors,
+} from "../utils/helpers.js";
 import { candidacyService } from "../services/candidacy.service.js";
 import { userService } from "../services/user.service.js";
 
@@ -318,25 +323,27 @@ router.get("/form", authMiddleware, checkRecruiterAccess, async (req, res) => {
  *             schema:
  *               type: string
  */
-router.get("/organisation/:siren", authMiddleware, async (req, res) => {
-  try {
-    const siren = parseInt(req.params.siren);
-    if (!siren) throw Error(`Siren "${req.params.siren}" invalide.`);
+router.get(
+  "/organisation/:organisationSiren",
+  sirenValidator,
+  authMiddleware,
+  async (req, res) => {
+    try {
+      const siren = req.params.organisationSiren;
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 5;
 
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 5;
+      const organisation =
+        await organisationService.getOrganisationBySiren(siren);
+      const result = await offerService.getOffersByOrganisation(
+        siren,
+        page,
+        limit,
+        [{ field: "o.state", operator: "=", fieldValue: "publiée" }],
+        false
+      );
 
-    const organisation =
-      await organisationService.getOrganisationBySiren(siren);
-    const result = await offerService.getOffersByOrganisation(
-      siren,
-      page,
-      limit,
-      [{ field: "o.state", operator: "=", fieldValue: "publiée" }],
-      false
-    );
-
-    /*     if (isAdmin || isOwnOrganisation) {
+      /*     if (isAdmin || isOwnOrganisation) {
       res.render("007-NORMAL-offres_organisation", {
         title: "Poster une offre",
         userType: "recruteur",
@@ -344,21 +351,22 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
       });
     } */
 
-    res.render("007-NORMAL-details_organisation", {
-      userType: getUserType(req.user),
-      organisation: organisation,
-      offers: result.offers,
-      total: result.total,
-      totalPages: result.totalPages,
-      currentPage: result.currentPage,
-      limit: result.limit,
-      organisationSiren: result.organisationSiren,
-      showExpired: result.showExpired,
-    });
-  } catch (error) {
-    standardHandleErrors(res, error);
+      res.render("007-NORMAL-details_organisation", {
+        userType: getUserType(req.user),
+        organisation: organisation,
+        offers: result.offers,
+        total: result.total,
+        totalPages: result.totalPages,
+        currentPage: result.currentPage,
+        limit: result.limit,
+        organisationSiren: result.organisationSiren,
+        showExpired: result.showExpired,
+      });
+    } catch (error) {
+      standardHandleErrors(res, error);
+    }
   }
-});
+);
 
 /**
  * @swagger
@@ -400,7 +408,7 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
  *             schema:
  *               type: string
  */
-router.get("/:id", authMiddleware, async (req, res) => {
+router.get("/:id", authMiddleware, idValidator, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const offer = await offerService.getOfferById(id);
@@ -721,6 +729,7 @@ router.post(
 router.post(
   "/:id/modify",
   authMiddleware,
+  idValidator,
   checkOfferUpdateAccess,
   async (req, res) => {
     try {
@@ -806,6 +815,7 @@ router.post(
 router.delete(
   "/:id",
   authMiddleware,
+  idValidator,
   checkOfferAccessById,
   async (req, res) => {
     try {
@@ -821,6 +831,7 @@ router.delete(
 router.get(
   "/:id/modify",
   authMiddleware,
+  idValidator,
   checkOfferUpdateAccess,
   async (req, res) => {
     try {

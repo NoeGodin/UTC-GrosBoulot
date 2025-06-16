@@ -6,7 +6,11 @@ import {
   adminAuthMiddleware,
   authMiddleware,
 } from "../middlewares/auth.middleware.js";
-import { getUserType, standardHandleErrors } from "../utils/helpers.js";
+import {
+  getUserType,
+  sirenValidator,
+  standardHandleErrors,
+} from "../utils/helpers.js";
 import { offerService } from "../services/offer.service.js";
 const router = Router();
 
@@ -203,17 +207,22 @@ router.get("/mine", authMiddleware, async (req, res) => {
  *                 message:
  *                   type: string
  */
-router.get("/:siren", authMiddleware, async (req, res) => {
-  try {
-    const siren = Number(req.params.siren);
-    const organisation =
-      await organisationService.getOrganisationBySiren(siren);
-    res.json(organisation);
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
+router.get(
+  "/:organisationSiren",
+  authMiddleware,
+  sirenValidator,
+  async (req, res) => {
+    try {
+      const siren = Number(req.params.organisationSiren);
+      const organisation =
+        await organisationService.getOrganisationBySiren(siren);
+      res.json(organisation);
+    } catch (error) {
+      const status = error.message.includes("not found") ? 404 : 400;
+      return res.status(status).json({ message: error.message });
+    }
   }
-});
+);
 
 /**
  * @swagger
@@ -459,19 +468,24 @@ router.post("/", adminAuthMiddleware, async (req, res) => {
  *                 message:
  *                   type: string
  */
-router.put("/:siren", adminAuthMiddleware, async (req, res) => {
-  try {
-    const siren = Number(req.params.siren);
-    const updatedOrganisation = await organisationService.updateOrganisation(
-      siren,
-      req.body
-    );
-    res.json(updatedOrganisation);
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
+router.put(
+  "/:organisationSiren",
+  adminAuthMiddleware,
+  sirenValidator,
+  async (req, res) => {
+    try {
+      const siren = Number(req.params.organisationSiren);
+      const updatedOrganisation = await organisationService.updateOrganisation(
+        siren,
+        req.body
+      );
+      res.json(updatedOrganisation);
+    } catch (error) {
+      const status = error.message.includes("not found") ? 404 : 400;
+      return res.status(status).json({ message: error.message });
+    }
   }
-});
+);
 
 /**
  * @swagger
@@ -540,15 +554,20 @@ router.put("/:siren", adminAuthMiddleware, async (req, res) => {
  *                 message:
  *                   type: string
  */
-router.delete("/:siren", adminAuthMiddleware, async (req, res) => {
-  try {
-    const siren = Number(req.params.siren);
-    await organisationService.deleteOrganisation(siren);
-    res.json({ message: "Organisation deleted successfully" });
-  } catch (error) {
-    const status = error.message.includes("not found") ? 404 : 400;
-    return res.status(status).json({ message: error.message });
+router.delete(
+  "/:organisationSiren",
+  adminAuthMiddleware,
+  sirenValidator,
+  async (req, res) => {
+    try {
+      const siren = Number(req.params.organisationSiren);
+      await organisationService.deleteOrganisation(siren);
+      res.json({ message: "Organisation deleted successfully" });
+    } catch (error) {
+      const status = error.message.includes("not found") ? 404 : 400;
+      return res.status(status).json({ message: error.message });
+    }
   }
-});
+);
 
 export { router as organisationController };
