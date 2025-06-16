@@ -330,9 +330,11 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
       siren,
       page,
       limit,
-      [{ field: "o.state", fieldValue: "publiée", operator: "=" }],
+      [{ field: "o.state", operator: "=", fieldValue: "publiée" }],
       false
     );
+
+    console.log(organisation);
 
     /*     if (isAdmin || isOwnOrganisation) {
       res.render("007-NORMAL-offres_organisation", {
@@ -350,7 +352,6 @@ router.get("/organisation/:siren", authMiddleware, async (req, res) => {
       totalPages: result.totalPages,
       currentPage: result.currentPage,
       limit: result.limit,
-      search: result.search,
       organisationSiren: result.organisationSiren,
       showExpired: result.showExpired,
     });
