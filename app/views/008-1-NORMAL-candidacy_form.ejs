@@ -57,7 +57,9 @@
                                     <div class="tab-pane fade <%= i === 0 ? 'show active' : '' %>"
                                        id="attachment_<%=i%>" role="tabpanel"
                                        aria-labelledby="list-attachment_<%=i%>-list">
-                                       <input name="attachment_<%=i%>" class="form-control" type="file" required />
+                                       <input name="attachment_<%=i%>" class="form-control" type="file" required
+                                          accept="application/pdf, application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document, image/jpeg, image/png"
+                                       />
                                        <div class="text-muted small mt-1">
                                          Format accepté: PDF, DOC, DOCX, JPEG, PNG (max 10MB)
                                        </div>

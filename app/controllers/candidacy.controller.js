@@ -2,28 +2,18 @@
 
 import url from "url";
 import { Router } from "express";
-import multer from "multer";
 import { candidacyService } from "../services/candidacy.service.js";
 import { offerService } from "../services/offer.service.js";
 import { attachmentService } from "../services/attachments.service.js";
-import {
-  authMiddleware,
-  adminAuthMiddleware,
-} from "../middlewares/auth.middleware.js";
+import { authMiddleware } from "../middlewares/auth.middleware.js";
 import {
   checkOfferAccess,
   checkCandidacyAccess,
-  checkUserCandidaciesAccess,
 } from "../middlewares/granular/candidacy.middleware.js";
-import {
-  configureMultipleUploads,
-  handleUploadError,
-  asyncUpload,
-} from "../utils/file.js";
+import { handleUploadError, upload } from "../utils/file.js";
 import { standardHandleErrors } from "../utils/helpers.js";
 
 const router = Router();
-const uploadMid = multer({ dest: "uploads/" });
 
 /**
  * @swagger
@@ -92,7 +82,7 @@ router.get(
     } catch (error) {
       standardHandleErrors(res, error);
     }
-  },
+  }
 );
 
 /**
@@ -153,7 +143,7 @@ router.get("/form", authMiddleware, async (req, res) => {
       req.user.email,
       page,
       limit,
-      search,
+      search
     );
 
     res.render("009-NORMAL-mes_candidatures", {
@@ -315,7 +305,7 @@ router.get(
     } catch (error) {
       standardHandleErrors(res, error);
     }
-  },
+  }
 );
 
 /**
@@ -376,12 +366,12 @@ router.post(
           query: {
             success: "La candidature a bien été supprimé.",
           },
-        }),
+        })
       );
     } catch (error) {
       standardHandleErrors(res, error);
     }
-  },
+  }
 );
 
 /**
@@ -452,7 +442,7 @@ router.post(
  *             schema:
  *               type: string
  */
-router.post("/", authMiddleware, uploadMid.any(), async (req, res) => {
+router.post("/", authMiddleware, upload.any(), async (req, res) => {
   try {
     const userEmail = req.user.email;
     const offerId = Number(req.body.offerId);
@@ -468,8 +458,8 @@ router.post("/", authMiddleware, uploadMid.any(), async (req, res) => {
 
     const attachements = await Promise.all(
       files.map((f) =>
-        attachmentService.createAttachment(userEmail, offerId, f),
-      ),
+        attachmentService.createAttachment(userEmail, offerId, f)
+      )
     );
 
     res.status(200).render("008-2-NORMAL-candidacy_view", {
@@ -583,13 +573,15 @@ router.put(
       const updatedCandidacy = await candidacyService.updateCandidacyStatus(
         candidateEmail,
         offerId,
-        req.body.status,
+        req.body.status
       );
       res.json(updatedCandidacy);
     } catch (error) {
       standardHandleErrors(res, error);
     }
-  },
+  }
 );
+
+router.use(handleUploadError);
 
 export { router as candidacyController };
