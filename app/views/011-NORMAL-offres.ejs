@@ -68,12 +68,12 @@
                         <input class="form-control" name="offerLocation" placeholder="Lieu" value="<%= offerLocation || '' %>">
                     </div>
 
-                    <div class="input-group form-floating mb-3">
+                    <div class="input-group form-floating">
                         <!-- 0 is falsy so it is not shown, but != NaN should be true idk-->
                         <input type="number" name="minSalary" id="minSalary" class="form-control" step="1000" value="<%=(parseInt(minSalary) != NaN)?minSalary:''%>">
                         <label for="minSalary">Salaire minimum (€)</label>
                     </div>
-                    <div class="input-group form-floating mb-3">
+                    <div class="input-group form-floating">
                         <input type="number" name="maxSalary" id="maxSalary" class="form-control" step="1000" value="<%=(parseInt(maxSalary) != NaN)?maxSalary:''%>">
                         <label for="minSalary">Salaire maximum (€)</label>
                     </div>
